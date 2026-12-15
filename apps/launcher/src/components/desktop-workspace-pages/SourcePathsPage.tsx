@@ -1,4 +1,5 @@
 import { Alert, Button, Card, Details } from "@minerelay/ui";
+import { DraftTextInput } from "../DraftTextInput";
 import { useState } from "react";
 import type { DesktopWorkspaceCore, DesktopWorkspacePageStyles } from "./types";
 
@@ -259,15 +260,12 @@ export function SourcePathsPage({
               <div className={dataItemClass}>
                 <span className={dataLabelClass}>Custom Bin Path</span>
                 <div style={{ display: "grid", gap: "8px" }}>
-                  <input
+                  <DraftTextInput
                     aria-label="Custom launcher path"
                     className={inputBaseClass}
-                    type="text"
                     value={settings.customLauncherPath ?? ""}
                     placeholder="/Applications/Minecraft.app or C:\\...\\MinecraftLauncher.exe"
-                    onChange={(event) =>
-                      void updateCustomPath(event.target.value)
-                    }
+                    onCommit={(path) => void updateCustomPath(path)}
                   />
                   <Button
                     className={ghostButtonClass}
@@ -335,21 +333,18 @@ export function SourcePathsPage({
                 your chosen launcher. Specify an absolute path below to force a
                 different live directory.
               </p>
-              <input
+              <DraftTextInput
                 aria-label="Minecraft data folder override"
                 className={inputBaseClass}
-                type="text"
                 value={settings?.minecraftRootOverride ?? ""}
                 placeholder="Leave empty for default launcher dir"
-                onChange={(event) =>
-                  settings
-                    ? void saveSettings({
-                        ...settings,
-                        minecraftRootOverride:
-                          event.target.value.trim() || null,
-                      })
-                    : undefined
-                }
+                onCommit={(path) => {
+                  if (!settings) return;
+                  void saveSettings({
+                    ...settings,
+                    minecraftRootOverride: path.trim() || null,
+                  });
+                }}
               />
               <div className={actionsRowClass}>
                 <Button

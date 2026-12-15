@@ -66,6 +66,13 @@ export function ActivityPage({
     prevIsSyncingRef.current = isSyncing;
   }, [isSyncing]);
 
+  useEffect(
+    () => () => {
+      if (completedTimerRef.current) clearTimeout(completedTimerRef.current);
+    },
+    [],
+  );
+
   return (
     <div className={blockClass}>
       <div className={paneHeadClass}>
