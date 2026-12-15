@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import type { useAppCore } from "../hooks/useAppCore";
 import { formatTime } from "../utils";
 import { Button } from "@minerelay/ui";
+import { WorkspaceNav } from "./WorkspaceNav";
 import type { DesktopWorkspacePageStyles } from "./desktop-workspace-pages/types";
 
 const OverviewPage = lazy(() =>
@@ -56,7 +57,7 @@ export function DesktopWorkspace({
     "text-[0.8rem] font-medium uppercase tracking-[0.05em] text-[var(--color-text-muted)]";
   const overviewListClass = "flex flex-wrap content-start gap-2";
   const overviewChipClass =
-    "rounded-[8px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] px-2.5 py-1.5 font-mono text-[0.8rem] text-[var(--color-text-secondary)] transition-all duration-150 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] hover:border-[var(--color-line-strong)] hover:bg-[rgba(255,255,255,0.1)] hover:text-white max-[920px]:px-1.5 max-[920px]:py-[3px] max-[920px]:text-[0.7rem]";
+    "rounded-[8px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] px-2.5 py-1.5 font-mono text-[0.8rem] text-[var(--color-text-secondary)] transition-all duration-150 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] hover:border-[var(--color-line-strong)] hover:bg-[rgba(255,255,255,0.1)] hover:text-white max-[920px]:px-1.5 max-[920px]:py-[3px] max-[920px]:text-[0.75rem]";
   const actionsRowClass = "flex flex-wrap gap-[18px]";
   const baseButtonClass =
     "relative inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[12px] px-[18px] py-2.5 text-[0.95rem] font-semibold transition-all duration-150 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] after:pointer-events-none after:absolute after:left-[-100%] after:top-0 after:h-full after:w-1/2 after:skew-x-[-20deg] after:bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent)] after:transition-[left] after:duration-500 hover:after:left-[150%] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale";
@@ -70,9 +71,6 @@ export function DesktopWorkspace({
     "relative h-2 overflow-hidden rounded-[999px] bg-[rgba(0,0,0,0.4)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)]";
   const metricsClass =
     "flex justify-between gap-3 font-mono text-[0.85rem] text-[var(--color-text-muted)]";
-  const navButtonBaseClass =
-    "group relative flex items-center gap-3 overflow-hidden rounded-[12px] border border-transparent bg-transparent px-4 py-3 text-left text-[0.95rem] font-medium text-[var(--color-text-secondary)] transition-all duration-150 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[3px] before:scale-y-0 before:rounded-r-[4px] before:bg-[var(--color-brand-indigo)] before:transition-transform before:duration-150 before:[transition-timing-function:cubic-bezier(0.4,0,0.2,1)] hover:translate-x-1 hover:bg-[var(--color-bg-card-hover)] hover:text-white hover:before:scale-y-[0.4] max-[1080px]:h-12 max-[1080px]:w-12 max-[1080px]:justify-center max-[1080px]:p-3";
-
   const {
     APP_NAME,
     SERVER_ID,
@@ -154,102 +152,7 @@ export function DesktopWorkspace({
           </span>
         </div>
 
-        <nav
-          className="grid content-start gap-3"
-          aria-label="Workspace sections"
-        >
-          <button
-            className={
-              activeView === "overview"
-                ? `${navButtonBaseClass} border-brand-indigo-border bg-[linear-gradient(90deg,var(--color-brand-indigo-bg),rgba(99,102,241,0.02))] font-semibold text-white before:scale-y-100`
-                : navButtonBaseClass
-            }
-            onClick={() => setActiveView("overview")}
-          >
-            <svg
-              className="group-hover:text-brand-accent size-4.5 shrink-0 opacity-70 transition-all duration-150 ease-in-out group-hover:scale-110 group-hover:opacity-100 max-[1080px]:h-5.5 max-[1080px]:w-5.5 max-[1080px]:opacity-90"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="3" width="7" height="7"></rect>
-              <rect x="14" y="3" width="7" height="7"></rect>
-              <rect x="14" y="14" width="7" height="7"></rect>
-              <rect x="3" y="14" width="7" height="7"></rect>
-            </svg>
-            <span className="max-[1080px]:hidden">Overview</span>
-          </button>
-          <button
-            className={
-              activeView === "sourcePaths"
-                ? `${navButtonBaseClass} border-brand-indigo-border bg-[linear-gradient(90deg,var(--color-brand-indigo-bg),rgba(99,102,241,0.02))] font-semibold text-white before:scale-y-100`
-                : navButtonBaseClass
-            }
-            onClick={() => setActiveView("sourcePaths")}
-          >
-            <svg
-              className="group-hover:text-brand-accent size-4.5 shrink-0 opacity-70 transition-all duration-150 ease-in-out group-hover:scale-110 group-hover:opacity-100 max-[1080px]:h-5.5 max-[1080px]:w-5.5 max-[1080px]:opacity-90"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-              <line x1="12" y1="11" x2="12" y2="17"></line>
-              <line x1="9" y1="14" x2="15" y2="14"></line>
-            </svg>
-            <span className="max-[1080px]:hidden">Source & Paths</span>
-          </button>
-          <button
-            className={
-              activeView === "catalog"
-                ? `${navButtonBaseClass} border-brand-indigo-border bg-[linear-gradient(90deg,var(--color-brand-indigo-bg),rgba(99,102,241,0.02))] font-semibold text-white before:scale-y-100`
-                : navButtonBaseClass
-            }
-            onClick={() => setActiveView("catalog")}
-          >
-            <svg
-              className="group-hover:text-brand-accent size-4.5 shrink-0 opacity-70 transition-all duration-150 ease-in-out group-hover:scale-110 group-hover:opacity-100 max-[1080px]:h-5.5 max-[1080px]:w-5.5 max-[1080px]:opacity-90"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M21 8V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"></path>
-              <rect x="1" y="3" width="22" height="5"></rect>
-              <line x1="10" y1="12" x2="14" y2="12"></line>
-            </svg>
-            <span className="max-[1080px]:hidden">Catalog</span>
-          </button>
-          <button
-            className={
-              activeView === "activity"
-                ? `${navButtonBaseClass} border-brand-indigo-border bg-[linear-gradient(90deg,var(--color-brand-indigo-bg),rgba(99,102,241,0.02))] font-semibold text-white before:scale-y-100`
-                : navButtonBaseClass
-            }
-            onClick={() => setActiveView("activity")}
-          >
-            <svg
-              className="group-hover:text-brand-accent size-4.5 shrink-0 opacity-70 transition-all duration-150 ease-in-out group-hover:scale-110 group-hover:opacity-100 max-[1080px]:h-5.5 max-[1080px]:w-5.5 max-[1080px]:opacity-90"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-            </svg>
-            <span className="max-[1080px]:hidden">Activity</span>
-          </button>
-        </nav>
+        <WorkspaceNav activeView={activeView} onSelect={setActiveView} />
 
         <section className="border-t-line grid gap-2 border-t pt-6 text-[0.85rem] max-[1080px]:hidden">
           <p className={subtitleClass}>Last check: {formatTime(lastCheckAt)}</p>
@@ -305,12 +208,12 @@ export function DesktopWorkspace({
             </div>
             <div className="grid gap-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-brand-accent font-mono text-[0.65rem] font-semibold tracking-[0.15em] uppercase">
+                <span className="text-brand-accent font-mono text-[0.75rem] font-semibold tracking-[0.15em] uppercase">
                   MineRelay
                 </span>
                 <span className="bg-text-muted h-1 w-1 rounded-full" />
                 <span
-                  className={`inline-flex items-center gap-1.5 text-[0.65rem] font-medium ${
+                  className={`inline-flex items-center gap-1.5 text-[0.75rem] font-medium ${
                     launcherStreamStatus === "connected"
                       ? "text-(--color-success)"
                       : launcherStreamStatus === "retrying"
@@ -338,13 +241,13 @@ export function DesktopWorkspace({
                 {catalog?.serverName ?? `Server ${SERVER_ID}`}
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span className="border-line text-text-secondary rounded-full border bg-[rgba(255,255,255,0.04)] px-2.5 py-0.5 font-mono text-[0.7rem]">
+                <span className="border-line text-text-secondary rounded-full border bg-[rgba(255,255,255,0.04)] px-2.5 py-0.5 font-mono text-[0.75rem]">
                   v{launcherAppVersion ?? "--"}
                 </span>
-                <span className="border-line text-text-secondary rounded-full border bg-[rgba(255,255,255,0.04)] px-2.5 py-0.5 font-mono text-[0.7rem]">
+                <span className="border-line text-text-secondary rounded-full border bg-[rgba(255,255,255,0.04)] px-2.5 py-0.5 font-mono text-[0.75rem]">
                   {catalog?.loader ?? "fabric"} {catalog?.loaderVersion ?? "--"}
                 </span>
-                <span className="border-line text-text-secondary rounded-full border bg-[rgba(255,255,255,0.04)] px-2.5 py-0.5 font-mono text-[0.7rem]">
+                <span className="border-line text-text-secondary rounded-full border bg-[rgba(255,255,255,0.04)] px-2.5 py-0.5 font-mono text-[0.75rem]">
                   MC {catalog?.minecraftVersion ?? "--"}
                 </span>
               </div>
@@ -363,6 +266,7 @@ export function DesktopWorkspace({
             disabled={isActionBusy("window:returnMain")}
           >
             <svg
+              aria-hidden="true"
               className="h-4 w-4"
               viewBox="0 0 24 24"
               fill="none"

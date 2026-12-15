@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { ToastProvider } from "@minerelay/ui";
 import { AppContextMenu, ConnectionBadge } from "./components/AppOverlays";
+import { SyncAnnouncer } from "./components/SyncAnnouncer";
 import { ToastContainer } from "./components/ToastContainer";
 import { CloseModal } from "./components/CloseModal";
 import { CompactWindow } from "./components/CompactWindow";
@@ -35,10 +36,20 @@ export default function App() {
     handleCloseModalQuit,
     handleCloseModalKeepInBackground,
     handleCloseModalCancel,
+    isSyncing,
+    sync,
+    progressPercent,
+    syncHasUnknownTotal,
   } = core;
 
   const overlays = (
     <>
+      <SyncAnnouncer
+        isSyncing={isSyncing}
+        phase={sync.phase}
+        percent={progressPercent}
+        unknownTotal={syncHasUnknownTotal}
+      />
       {isApiSourceMode && launcherStreamStatus !== "connected" ? (
         <ConnectionBadge
           status={launcherStreamStatus}

@@ -27,6 +27,7 @@ export const CloseModal = memo(function CloseModal({
           aria-hidden="true"
         >
           <svg
+            aria-hidden="true"
             width="22"
             height="22"
             viewBox="0 0 24 24"
@@ -70,6 +71,7 @@ export const CloseModal = memo(function CloseModal({
         aria-hidden="true"
       >
         <svg
+          aria-hidden="true"
           width="22"
           height="22"
           viewBox="0 0 24 24"

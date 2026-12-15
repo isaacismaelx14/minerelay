@@ -70,7 +70,8 @@ export function SetupSourceStep({ core }: SetupStepProps) {
               <code>minerelay://pair</code> link below.
             </p>
             <input
-              className="h-11 w-full rounded-md border border-white/[0.14] bg-black/25 px-3 text-sm text-white outline-none transition placeholder:text-white/45 focus:border-emerald-400/60"
+              aria-label="Pair link"
+              className="border-line-strong bg-surface-deep-25 text-text-primary placeholder:text-text-muted focus:border-brand-primary h-11 w-full rounded-md border px-3 text-sm transition"
               value={pairLinkInput}
               onChange={(event) => setPairLinkInput(event.target.value)}
               placeholder="minerelay://pair?token=..."
@@ -95,6 +96,7 @@ export function SetupSourceStep({ core }: SetupStepProps) {
           <p className={wizardMetaClassName}>Playable servers</p>
           <Select
             name="wizard-launcher-server"
+            ariaLabel="Playable server"
             className="w-full"
             value={selectedServerSlug}
             options={launcherAccountServers.map((server) => ({

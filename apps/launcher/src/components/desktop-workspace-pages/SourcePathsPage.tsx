@@ -105,6 +105,7 @@ export function SourcePathsPage({
                   <code>minerelay://pair</code> link below.
                 </p>
                 <input
+                  aria-label="Pair link"
                   className={inputBaseClass}
                   type="text"
                   value={pairLinkInput}
@@ -136,6 +137,7 @@ export function SourcePathsPage({
               <div className={dataItemClass}>
                 <span className={dataLabelClass}>Switch Server</span>
                 <select
+                  aria-label="Switch server"
                   className={selectClass}
                   value={selectedServerSlug}
                   style={{
@@ -224,6 +226,7 @@ export function SourcePathsPage({
             <div className={dataItemClass}>
               <span className={dataLabelClass}>Application</span>
               <select
+                aria-label="Launcher application"
                 className={selectClass}
                 value={settings?.selectedLauncherId ?? ""}
                 style={{
@@ -257,6 +260,7 @@ export function SourcePathsPage({
                 <span className={dataLabelClass}>Custom Bin Path</span>
                 <div style={{ display: "grid", gap: "8px" }}>
                   <input
+                    aria-label="Custom launcher path"
                     className={inputBaseClass}
                     type="text"
                     value={settings.customLauncherPath ?? ""}
@@ -332,6 +336,7 @@ export function SourcePathsPage({
                 different live directory.
               </p>
               <input
+                aria-label="Minecraft data folder override"
                 className={inputBaseClass}
                 type="text"
                 value={settings?.minecraftRootOverride ?? ""}
@@ -365,7 +370,7 @@ export function SourcePathsPage({
               </div>
               <p
                 className={subtitleClass}
-                style={{ fontSize: "0.7rem", marginTop: "4px" }}
+                style={{ fontSize: "0.75rem", marginTop: "4px" }}
               >
                 Ready:{" "}
                 {versionReadiness?.foundInMinecraftRootDir ? "YES" : "NO"} |

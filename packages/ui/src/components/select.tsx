@@ -43,6 +43,8 @@ export interface SelectOption {
 export interface SelectProps {
   name: string;
   label?: string;
+  /** Accessible name when there is no visible label. */
+  ariaLabel?: string;
   value: string;
   options: ReadonlyArray<SelectOption>;
   onChange: ChangeEventHandler<HTMLSelectElement>;
@@ -54,6 +56,7 @@ export interface SelectProps {
 export const Select = memo(function Select({
   name,
   label,
+  ariaLabel,
   value,
   options,
   onChange,
@@ -105,6 +108,7 @@ export const Select = memo(function Select({
       >
         <BaseSelect.Trigger
           aria-labelledby={label ? labelId : undefined}
+          aria-label={label ? undefined : ariaLabel}
           className={triggerClassName}
         >
           <BaseSelect.Value className={valueBaseClass} />

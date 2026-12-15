@@ -192,6 +192,7 @@ export function ActivityPage({
                   : "Downloading mods..."}
           </p>
           <ProgressBar
+            label="Sync progress"
             value={justCompleted ? 100 : progressPercent}
             indeterminate={!justCompleted && syncHasUnknownTotal}
             ariaValueText={

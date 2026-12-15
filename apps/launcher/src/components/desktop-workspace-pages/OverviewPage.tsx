@@ -89,6 +89,7 @@ export function OverviewPage({
             : "Downloading mods..."}
         </p>
         <ProgressBar
+          label="Sync progress"
           value={progressPercent}
           indeterminate={syncHasUnknownTotal}
           ariaValueText={
@@ -135,7 +136,7 @@ export function OverviewPage({
       {catalog?.fancyMenuEnabled && !hasFancyMenuMod ? (
         <p
           className="text-[0.9rem] leading-[1.5] text-[var(--color-text-secondary)]"
-          style={{ color: "#b84e4e" }}
+          style={{ color: "var(--color-danger-soft-text)" }}
         >
           Profile has no FancyMenu mod. Play-only menu customization will not be
           active.
@@ -147,7 +148,7 @@ export function OverviewPage({
       !hasFancyMenuCustomBundle ? (
         <p
           className="text-[0.9rem] leading-[1.5] text-[var(--color-text-secondary)]"
-          style={{ color: "#b84e4e" }}
+          style={{ color: "var(--color-danger-soft-text)" }}
         >
           FancyMenu custom mode is enabled, but the custom bundle is missing.
         </p>
@@ -196,6 +197,7 @@ export function OverviewPage({
           }
         >
           <svg
+            aria-hidden="true"
             className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
@@ -229,6 +231,7 @@ export function OverviewPage({
               className="shrink-0 rounded-md p-1 text-[var(--color-text-muted)] transition-colors hover:bg-[rgba(255,255,255,0.08)] hover:text-white"
             >
               <svg
+                aria-hidden="true"
                 className="h-4 w-4"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -274,7 +277,7 @@ export function OverviewPage({
 
           {diskConflictReport.missingFiles.length > 0 ? (
             <div>
-              <p className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[#b84e4e]">
+              <p className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[var(--color-danger-soft-text)]">
                 Missing files ({diskConflictReport.missingFiles.length}) —
                 required by server profile
               </p>
@@ -302,6 +305,7 @@ export function OverviewPage({
                 }
               >
                 <svg
+                  aria-hidden="true"
                   className="h-4 w-4"
                   viewBox="0 0 24 24"
                   fill="none"
@@ -332,6 +336,7 @@ export function OverviewPage({
               className="shrink-0 rounded-md p-1 text-text-muted transition-colors hover:bg-line-muted hover:text-white"
             >
               <svg
+                aria-hidden="true"
                 className="h-4 w-4"
                 viewBox="0 0 24 24"
                 fill="none"

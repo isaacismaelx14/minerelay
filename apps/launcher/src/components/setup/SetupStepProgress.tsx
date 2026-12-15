@@ -16,20 +16,23 @@ export function SetupStepProgress({ step }: SetupStepProgressProps) {
   const activeWizardStepIndex = wizardSteps.indexOf(step);
 
   return (
-    <div className={wizardStepsClassName} aria-label="Onboarding steps">
+    <ol
+      className={clsx(wizardStepsClassName, "m-0 list-none p-0")}
+      aria-label="Onboarding steps"
+    >
       {wizardSteps.map((wizardStep, index) => (
-        <span
+        <li
           key={wizardStep}
+          aria-current={index === activeWizardStepIndex ? "step" : undefined}
           className={clsx(
             wizardStepClassName,
             index < activeWizardStepIndex && wizardStepCompleteClassName,
             index === activeWizardStepIndex && wizardStepActiveClassName,
           )}
-          aria-label={`Step ${index + 1}: ${wizardStep}`}
         >
           <span className="sr-only">{`Step ${index + 1}: ${wizardStep}`}</span>
-        </span>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

@@ -60,7 +60,7 @@ export function SetupPathsStep({ core }: SetupStepProps) {
         }
       />
 
-      <ProgressBar value={wizardProgress} />
+      <ProgressBar label="Detection progress" value={wizardProgress} />
       <p className={wizardMetaClassName}>
         Detection progress: {wizardProgress}%
       </p>
