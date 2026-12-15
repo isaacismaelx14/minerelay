@@ -76,9 +76,6 @@ export type { ListRowProps } from "./components/list-row";
 export { DiscoverItemCard } from "./components/discover-item-card";
 export type { DiscoverItemCardProps } from "./components/discover-item-card";
 
-export { StatCard } from "./components/stat-card";
-export type { StatCardProps, StatCardTone } from "./components/stat-card";
-
 export { CompactStat } from "./components/compact-stat";
 export type {
   CompactStatProps,

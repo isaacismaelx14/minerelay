@@ -1,9 +1,9 @@
 "use client";
 
 import { Button, SectionHeader, TextInput, ui } from "@minerelay/ui";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useInvitesPageModel } from "../hooks/use-invites-page-model";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 function formatDate(value: string): string {
   try {
@@ -195,9 +195,7 @@ export function InvitesPage() {
           ) : null}
         </div>
 
-        {status.text ? (
-          <div className={statusClass(status.tone)}>{status.text}</div>
-        ) : null}
+        {status.text ? <StatusMessage status={status} /> : null}
       </article>
 
       <article className={ui.panel}>

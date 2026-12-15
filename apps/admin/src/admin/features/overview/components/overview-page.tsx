@@ -1,7 +1,8 @@
 "use client";
 
-import { InfoPanel, InfoRow, RecentModsPanel, StatCard } from "@minerelay/ui";
+import { InfoPanel, InfoRow, RecentModsPanel } from "@minerelay/ui";
 import { useOverviewPageModel } from "../hooks/use-overview-page-model";
+import { PendingChangesSummary } from "./pending-changes-summary";
 
 export function OverviewPage() {
   const {
@@ -14,47 +15,9 @@ export function OverviewPage() {
     goToFancy,
   } = useOverviewPageModel();
 
-  const statCards = [
-    {
-      label: "Add",
-      value: summaryStats.add,
-      icon: "add_circle",
-      tone: "emerald",
-    },
-    {
-      label: "Remove",
-      value: summaryStats.remove,
-      icon: "remove_circle",
-      tone: "red",
-    },
-    {
-      label: "Update",
-      value: summaryStats.update,
-      icon: "update",
-      tone: "amber",
-    },
-    {
-      label: "Keep",
-      value: summaryStats.keep,
-      icon: "check_circle",
-      tone: "indigo",
-    },
-  ] as const;
-
   return (
     <div className="flex flex-col gap-8 max-w-7xl mx-auto w-full">
-      {/* Stats Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((card) => (
-          <StatCard
-            key={card.label}
-            label={card.label}
-            value={card.value}
-            icon={card.icon}
-            tone={card.tone}
-          />
-        ))}
-      </div>
+      <PendingChangesSummary stats={summaryStats} />
 
       {/* Info Panels */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">

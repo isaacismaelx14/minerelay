@@ -15,9 +15,10 @@ import {
   ui,
 } from "@minerelay/ui";
 import { ExarotonLogo } from "@/admin/shared/ui/exaroton-logo";
-import { exarotonStatusClass, statusClass } from "@/admin/shared/ui/status";
+import { exarotonStatusClass } from "@/admin/shared/ui/status";
 
 import { useServersPageModel } from "../hooks/use-servers-page-model";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 /* ------------------------------------------------------------------ */
 /*  Integration Landing                                               */
@@ -639,9 +640,7 @@ function ConnectedDashboard({
           </div>
         </fieldset>
 
-        <div className={`${statusClass(statuses.exaroton.tone)} mt-auto`}>
-          {statuses.exaroton.text}
-        </div>
+        <StatusMessage status={statuses.exaroton} className="mt-auto" />
       </Card>
     </div>
   );
@@ -703,9 +702,7 @@ export function ServersPage() {
           connectedIntegration={exaroton.connected ? "exaroton" : null}
           exarotonAvailable={exaroton.configured}
         />
-        <div className={statusClass(statuses.exaroton.tone)}>
-          {statuses.exaroton.text}
-        </div>
+        <StatusMessage status={statuses.exaroton} />
       </div>
     );
   }
@@ -727,9 +724,7 @@ export function ServersPage() {
           }}
           onFinish={() => setExarotonStep("idle")}
         />
-        <div className={statusClass(statuses.exaroton.tone)}>
-          {statuses.exaroton.text}
-        </div>
+        <StatusMessage status={statuses.exaroton} />
       </div>
     );
   }

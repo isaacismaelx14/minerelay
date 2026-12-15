@@ -15,10 +15,10 @@ import type {
 } from "@/admin/client/types";
 import { requestJson } from "@/admin/client/http";
 import { Button, DiscoverModal, Modal, Tooltip } from "@minerelay/ui";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useModManagerPageModel } from "../hooks/use-mod-manager-page-model";
 import { useTopBarModel } from "@/admin/features/shell/hooks/use-top-bar-model";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 const CART_STORAGE_KEY = "admin-mod-cart";
 const MODRINTH_FALLBACK_ICON_URL = "https://modrinth.com/favicon.ico";
@@ -1350,11 +1350,7 @@ export function ModManagerPage() {
         </div>
       </div>
 
-      {statuses.mods.text ? (
-        <div className={statusClass(statuses.mods.tone)}>
-          {statuses.mods.text}
-        </div>
-      ) : null}
+      <StatusMessage status={statuses.mods} />
 
       <section className="flex flex-col gap-6">
         <div className="flex items-center justify-between">

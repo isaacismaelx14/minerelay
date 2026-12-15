@@ -8,7 +8,6 @@ import {
   ToggleSwitch,
   ui,
 } from "@minerelay/ui";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useSystemPageModel } from "../hooks/use-system-page-model";
 

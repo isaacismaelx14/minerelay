@@ -13,9 +13,9 @@ import {
   TextInput,
   ToggleSwitch,
 } from "@minerelay/ui";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useFancyMenuPageModel } from "../hooks/use-fancy-menu-page-model";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 export function FancyMenuPage() {
   const {
@@ -63,9 +63,7 @@ export function FancyMenuPage() {
             }
           />
 
-          <div className={`${statusClass(statuses.fancy.tone)} mt-auto`}>
-            {statuses.fancy.text}
-          </div>
+          <StatusMessage status={statuses.fancy} className="mt-auto" />
         </Card>
 
         {/* ── Mode Selection Card ─────────────────────────── */}

@@ -130,7 +130,14 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
           }
           options={
             !serverSwitcher.hasAdminServers
-              ? [{ value: "", label: "No admin servers available" }]
+              ? [
+                  {
+                    value: "",
+                    label: serverSwitcher.isBusy.loading
+                      ? "Loading servers…"
+                      : "No admin servers available",
+                  },
+                ]
               : serverSwitcher.servers.map((server) => ({
                   value: server.slug || "",
                   label: `${server.name} (${server.role ?? "read-only"})`,

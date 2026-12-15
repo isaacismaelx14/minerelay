@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useAssetsPageModel } from "../hooks/use-assets-page-model";
 import { AssetRegion, ModsRegion } from "./assets-regions";
 import { PopularAssetModal } from "./popular-asset-modal";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 function makeDraftKeySet(
   baseline: Array<{ projectId?: string; sha256: string }>,
@@ -85,9 +85,7 @@ export function AssetsPage() {
         </div>
       </div>
 
-      {status.text ? (
-        <div className={statusClass(status.tone)}>{status.text}</div>
-      ) : null}
+      {status.text ? <StatusMessage status={status} /> : null}
 
       <div className="flex flex-col gap-8">
         <ModsRegion
