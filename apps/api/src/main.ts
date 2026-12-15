@@ -16,6 +16,7 @@ import {
   rewriteScopedAdminPath,
   runWithApiRequestScope,
 } from './request-context/request-context';
+import { resolveCorsOrigins } from './security/cors-origins';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -65,28 +66,11 @@ async function bootstrap() {
   );
 
   const isProd = config.get<string>('NODE_ENV') === 'production';
-  const corsOrigin = config.get<string>('CORS_ORIGIN');
-  const configuredOrigins = (corsOrigin ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-  const allowAnyOrigin = configuredOrigins.includes('*');
-
-  if (isProd && configuredOrigins.length === 0) {
-    throw new Error('CORS_ORIGIN must be configured in production');
-  }
-
   app.enableCors({
-    origin: allowAnyOrigin
-      ? true
-      : configuredOrigins.length > 0
-        ? configuredOrigins
-        : [
-            'http://localhost:1420',
-            'http://localhost:3001',
-            'http://localhost:5173',
-            'tauri://localhost',
-          ],
+    origin: resolveCorsOrigins({
+      corsOrigin: config.get<string>('CORS_ORIGIN'),
+      isProd,
+    }),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Content-Type',
@@ -161,6 +145,9 @@ async function bootstrap() {
     const document = SwaggerModule.createDocument(app, swagger);
     SwaggerModule.setup('docs', app, document);
   }
+
+  // Lets in-flight requests finish and closes DB connections on SIGTERM.
+  app.enableShutdownHooks();
 
   const port = config.get<number>('PORT') ?? 3000;
   await app.listen(port, '0.0.0.0');

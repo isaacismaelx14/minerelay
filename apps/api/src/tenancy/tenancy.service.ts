@@ -748,6 +748,14 @@ export class TenancyService {
       throw new NotFoundException('Invitation not found.');
     }
 
+    // A link invite is a bearer secret: knowing its id is not proof that the
+    // caller received the link.
+    if (invitation.type === ServerInvitationType.link && !payload.token) {
+      throw new ForbiddenException(
+        'Invite links must be accepted with their token.',
+      );
+    }
+
     if (invitation.status !== ServerInvitationStatus.pending) {
       throw new BadRequestException('Invitation is no longer pending.');
     }
@@ -1759,17 +1767,21 @@ export class TenancyService {
   }
 
   private async resolveInvitationToAccept(payload: AcceptServerInviteDto) {
-    if (payload.invitationId) {
-      return this.prisma.serverInvitation.findUnique({
-        where: { id: payload.invitationId },
-      });
-    }
-
     if (payload.token) {
-      return this.prisma.serverInvitation.findFirst({
+      const byToken = await this.prisma.serverInvitation.findFirst({
         where: {
           tokenHash: this.hashInviteToken(payload.token),
         },
+      });
+      if (payload.invitationId && byToken?.id !== payload.invitationId) {
+        return null;
+      }
+      return byToken;
+    }
+
+    if (payload.invitationId) {
+      return this.prisma.serverInvitation.findUnique({
+        where: { id: payload.invitationId },
       });
     }
 

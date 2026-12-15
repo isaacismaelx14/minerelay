@@ -18,6 +18,7 @@ import {
 } from '../email/auth-emails';
 import { createEmailSenderFromEnv } from '../email/create-email-sender';
 import type { EmailMessage } from '../email/email-sender';
+import { resolveAuthSecret } from './auth-secret';
 
 function apiError(
   status: ConstructorParameters<typeof APIError>[0],
@@ -47,7 +48,6 @@ function dispatchEmail(message: EmailMessage, userId: string): void {
 }
 
 const USERNAME_REGEX = /^[A-Za-z0-9_]{3,24}$/;
-const DEV_AUTH_SECRET = 'minerelay-dev-secret-change-me-before-production-2026';
 const DEFAULT_SERVER_LIMIT = 5;
 const DEFAULT_INVITE_TTL_HOURS = 168;
 
@@ -162,14 +162,7 @@ function readPossibleInviteToken(input: {
   return null;
 }
 
-const authSecretValue =
-  process.env.BETTER_AUTH_SECRET || process.env.AUTH_SECRET;
-if (!authSecretValue && process.env.NODE_ENV === 'production') {
-  throw new Error(
-    'BETTER_AUTH_SECRET environment variable is required in production.',
-  );
-}
-const authSecret = authSecretValue || DEV_AUTH_SECRET;
+const authSecret = resolveAuthSecret(process.env);
 const authBaseUrl =
   process.env.BETTER_AUTH_URL ||
   process.env.PUBLIC_BASE_URL ||

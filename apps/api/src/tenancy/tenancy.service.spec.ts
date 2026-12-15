@@ -181,6 +181,32 @@ describe('TenancyService', () => {
     });
   });
 
+  it('refuses a link invite accepted by id without its token', async () => {
+    const { service, prisma, tx } = createMocks();
+
+    prisma.serverInvitation.findUnique.mockResolvedValue({
+      id: 'invite-1',
+      serverId: 'server-1',
+      inviterUserId: 'owner-1',
+      type: ServerInvitationType.link,
+      status: ServerInvitationStatus.pending,
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+      role: ServerMemberRole.guest,
+      addAsPlayer: true,
+      playerOnly: false,
+      targetUserId: null,
+      targetUsername: null,
+      tokenHash: 'stored-hash',
+    });
+
+    await expect(
+      service.acceptInvite(user as never, { invitationId: 'invite-1' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.member.upsert).not.toHaveBeenCalled();
+    expect(tx.serverPlayer.upsert).not.toHaveBeenCalled();
+  });
+
   it('enforces server limits using owned + admin memberships', async () => {
     const { service, prisma, system } = createMocks();
 

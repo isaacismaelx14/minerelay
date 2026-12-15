@@ -1,9 +1,12 @@
-import { INestApplication, Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { createPrismaClientOptions } from './prisma-client-options';
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit {
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
   constructor() {
     super(createPrismaClientOptions());
   }
@@ -12,9 +15,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
     await this.$connect();
   }
 
-  enableShutdownHooks(app: INestApplication) {
-    process.on('beforeExit', () => {
-      app.close().catch(console.error);
-    });
+  // Runs on SIGTERM/SIGINT via app.enableShutdownHooks() in main.ts.
+  async onModuleDestroy() {
+    await this.$disconnect();
   }
 }
