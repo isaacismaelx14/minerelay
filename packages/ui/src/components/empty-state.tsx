@@ -24,7 +24,10 @@ export function EmptyState({
       )}
     >
       <div className="w-16 h-16 rounded-full bg-surface-subtle flex items-center justify-center border border-line mb-2 shadow-inner">
-        <span className="material-symbols-outlined text-[32px] text-text-muted">
+        <span
+          aria-hidden="true"
+          className="material-symbols-outlined text-[32px] text-text-muted"
+        >
           {icon}
         </span>
       </div>

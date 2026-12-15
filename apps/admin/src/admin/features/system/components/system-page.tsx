@@ -42,7 +42,10 @@ export function SystemPage() {
         <Card className="p-8 border-red-500/20 bg-red-500/5">
           <SectionHeader
             icon={
-              <span className="material-symbols-outlined text-[20px] text-red-400">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[20px] text-red-400"
+              >
                 lock
               </span>
             }
@@ -75,7 +78,10 @@ export function SystemPage() {
           <Card className="p-6">
             <SectionHeader
               icon={
-                <span className="material-symbols-outlined text-emerald-400">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-emerald-400"
+                >
                   settings
                 </span>
               }
@@ -171,7 +177,10 @@ export function SystemPage() {
           <Card className="p-6">
             <SectionHeader
               icon={
-                <span className="material-symbols-outlined text-blue-400">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-blue-400"
+                >
                   admin_panel_settings
                 </span>
               }
@@ -298,7 +307,7 @@ export function SystemPage() {
                               <span className="w-1 h-1 rounded-full bg-white/10" />
                               <span
                                 className={[
-                                  "text-[0.65rem] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider",
+                                  "text-[0.7rem] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider",
                                   assignment.role === "system_owner"
                                     ? "bg-emerald-500/10 text-emerald-400"
                                     : "bg-blue-500/10 text-blue-400",
@@ -337,7 +346,10 @@ export function SystemPage() {
           <Card className="p-6">
             <SectionHeader
               icon={
-                <span className="material-symbols-outlined text-amber-400">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-amber-400"
+                >
                   verified_user
                 </span>
               }
@@ -403,7 +415,7 @@ export function SystemPage() {
                           </span>
                         )}
                         {entry.discordUserId && (
-                          <span className="text-[0.65rem] text-[var(--color-text-muted)] truncate">
+                          <span className="text-[0.7rem] text-[var(--color-text-muted)] truncate">
                             ID: {entry.discordUserId}
                           </span>
                         )}
@@ -414,7 +426,10 @@ export function SystemPage() {
                         className="text-[var(--color-text-muted)] hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
                         title="Revoke entry"
                       >
-                        <span className="material-symbols-outlined text-[16px]">
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined text-[16px]"
+                        >
                           close
                         </span>
                       </button>
@@ -438,7 +453,10 @@ export function SystemPage() {
               ].join(" ")}
             >
               <div className="flex items-start gap-3">
-                <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                >
                   {status.tone === "ok"
                     ? "check_circle"
                     : status.tone === "error"

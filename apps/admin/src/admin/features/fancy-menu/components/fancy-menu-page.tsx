@@ -37,7 +37,10 @@ export function FancyMenuPage() {
         <Card>
           <SectionHeader
             icon={
-              <span className="material-symbols-outlined text-[18px]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px]"
+              >
                 auto_awesome
               </span>
             }
@@ -69,7 +72,10 @@ export function FancyMenuPage() {
         <Card className={!isEnabled ? "opacity-40 pointer-events-none" : ""}>
           <SectionHeader
             icon={
-              <span className="material-symbols-outlined text-[18px]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px]"
+              >
                 tune
               </span>
             }
@@ -82,7 +88,10 @@ export function FancyMenuPage() {
               selected={form.fancyMenuMode === "simple"}
               onClick={() => setFancyMenuMode("simple")}
               icon={
-                <span className="material-symbols-outlined text-[20px] text-[var(--color-brand-primary)]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[20px] text-[var(--color-brand-primary)]"
+                >
                   bolt
                 </span>
               }
@@ -94,7 +103,10 @@ export function FancyMenuPage() {
               selected={form.fancyMenuMode === "custom"}
               onClick={() => setFancyMenuMode("custom")}
               icon={
-                <span className="material-symbols-outlined text-[20px] text-[var(--color-brand-primary)]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[20px] text-[var(--color-brand-primary)]"
+                >
                   inventory_2
                 </span>
               }
@@ -109,7 +121,10 @@ export function FancyMenuPage() {
           <Card className="md:col-span-2">
             <SectionHeader
               icon={
-                <span className="material-symbols-outlined text-[18px]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[18px]"
+                >
                   settings
                 </span>
               }
@@ -206,7 +221,10 @@ export function FancyMenuPage() {
                     className="w-full"
                     onClick={() => bundleUploadRef.current?.click()}
                     icon={
-                      <span className="material-symbols-outlined text-[18px]">
+                      <span
+                        aria-hidden="true"
+                        className="material-symbols-outlined text-[18px]"
+                      >
                         upload_file
                       </span>
                     }

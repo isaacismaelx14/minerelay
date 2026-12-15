@@ -49,7 +49,7 @@ export type ButtonEffect = keyof typeof effectClasses;
 /* ------------------------------------------------------------------ */
 
 const base =
-  "inline-flex items-center justify-center font-semibold cursor-pointer border transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary-ring focus-visible:ring-offset-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:grayscale-[0.5] shrink-0";
+  "inline-flex items-center justify-center font-semibold cursor-pointer border transition-all duration-200 ease-out focus-visible:ring-4 focus-visible:ring-brand-primary-ring focus-visible:ring-offset-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:grayscale-[0.5] shrink-0";
 
 /* ------------------------------------------------------------------ */
 /*  Component                                                          */

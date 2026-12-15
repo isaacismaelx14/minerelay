@@ -52,7 +52,7 @@ export function DiscoverItemCard({
       </div>
       <div className="flex items-center justify-between mt-2 pt-4 border-t border-line gap-2">
         <div className="flex flex-col min-w-0 flex-1 mr-2">
-          <span className="text-[10px] font-bold text-text-muted uppercase">
+          <span className="text-[11px] font-bold text-text-muted uppercase">
             {footerLabel}
           </span>
           <span className="text-xs font-medium truncate">{footerValue}</span>

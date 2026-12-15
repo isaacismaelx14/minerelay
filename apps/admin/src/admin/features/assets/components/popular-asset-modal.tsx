@@ -62,7 +62,10 @@ export function PopularAssetModal({
       <div className="flex flex-col gap-[16px]">
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-base font-bold flex items-center gap-2 m-0">
-            <span className="material-symbols-outlined text-[var(--color-text-muted)]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[var(--color-text-muted)]"
+            >
               {searchQuery ? "search" : "explore"}
             </span>
             {searchQuery
@@ -100,7 +103,10 @@ export function PopularAssetModal({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="material-symbols-outlined text-[32px] text-[var(--color-text-muted)]">
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined text-[32px] text-[var(--color-text-muted)]"
+                        >
                           {type === "resourcepack" ? "texture" : "gradient"}
                         </span>
                       )}
@@ -108,7 +114,7 @@ export function PopularAssetModal({
                   }
                   idLabel={
                     <>
-                      <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase">
+                      <span className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase">
                         ID
                       </span>
                       <span

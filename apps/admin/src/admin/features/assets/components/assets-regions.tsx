@@ -8,7 +8,7 @@ import type {
 } from "@/admin/client/types";
 
 export const DRAFT_OVERLAY = (
-  <span className="absolute -top-2 -right-2 z-20 rounded-full bg-[#f59e0b] px-2 py-0.5 text-[9px] font-bold text-white shadow-lg">
+  <span className="absolute -top-2 -right-2 z-20 rounded-full bg-[#f59e0b] px-2 py-0.5 text-[11px] font-bold text-white shadow-lg">
     DRAFT
   </span>
 );
@@ -29,7 +29,10 @@ export function ModsRegion({
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold flex items-center gap-2 m-0">
-          <span className="material-symbols-outlined text-[var(--color-brand-primary)]">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[var(--color-brand-primary)]"
+          >
             package
           </span>
           Mods
@@ -87,7 +90,10 @@ export function ModsRegion({
             onClick={onOpenModsManager}
           >
             View {hiddenMods} more mod(s)
-            <span className="material-symbols-outlined text-[16px]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[16px]"
+            >
               expand_more
             </span>
           </button>
@@ -134,7 +140,10 @@ export function AssetRegion({
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold flex items-center gap-2 m-0">
-          <span className={`material-symbols-outlined ${iconClassName}`}>
+          <span
+            aria-hidden="true"
+            className={`material-symbols-outlined ${iconClassName}`}
+          >
             {icon}
           </span>
           {title}

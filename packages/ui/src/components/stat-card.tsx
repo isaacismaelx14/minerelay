@@ -93,6 +93,7 @@ export function StatCard({
         </div>
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-line bg-surface-soft shadow-[inset_0_1px_0_var(--color-line-strong)]">
           <span
+            aria-hidden="true"
             className={cn(
               "material-symbols-outlined text-[22px] opacity-80",
               classes.text,

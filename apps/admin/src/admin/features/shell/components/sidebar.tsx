@@ -13,6 +13,7 @@ import {
 } from "@minerelay/ui";
 import { useAdminStore } from "@/admin/shared/store/admin-store";
 import { useServerSwitcherModel } from "../hooks/use-server-switcher-model";
+import { ADMIN_SIDEBAR_ID } from "./shell-ids";
 
 const NAV_ITEMS = [
   { view: "overview", label: "Overview", icon: "dashboard" },
@@ -31,7 +32,13 @@ const STAT_ITEMS = [
   { key: "shaders", icon: "blur_on", label: "Shaders" },
 ] as const;
 
-export const Sidebar = memo(function Sidebar() {
+type SidebarProps = {
+  /** Drawer state below the lg breakpoint; the sidebar is always shown from lg up. */
+  open: boolean;
+  onClose: () => void;
+};
+
+export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
   const {
     view,
     setView,
@@ -51,7 +58,19 @@ export const Sidebar = memo(function Sidebar() {
   };
 
   return (
-    <aside className="border border-[var(--color-line)] rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] backdrop-blur-[var(--blur-glass)] p-5 grid grid-rows-[auto_auto_1fr_auto] gap-6 animate-[fadeIn_0.3s_cubic-bezier(0.34,1.56,0.64,1)] overflow-hidden min-h-0 h-full">
+    <aside
+      id={ADMIN_SIDEBAR_ID}
+      aria-label="Admin navigation"
+      className={[
+        "border border-[var(--color-line)] bg-[var(--color-bg-surface)] p-5 grid gap-6 min-h-0 content-start lg:grid-rows-[auto_auto_1fr_auto] lg:overflow-hidden",
+        // Below lg: off-canvas drawer. `invisible` keeps it out of the tab order while closed.
+        "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[280px] max-lg:max-w-[85vw] max-lg:rounded-r-[var(--radius-xl)] max-lg:border-l-0 max-lg:bg-[var(--color-bg-base)] max-lg:overflow-y-auto max-lg:transition-[transform,visibility] max-lg:duration-200 max-lg:ease-out",
+        open
+          ? "max-lg:translate-x-0"
+          : "max-lg:-translate-x-full max-lg:invisible",
+        "lg:h-full lg:rounded-[var(--radius-xl)] lg:backdrop-blur-[var(--blur-glass)] lg:animate-[fadeIn_0.3s_cubic-bezier(0.22,1,0.36,1)]",
+      ].join(" ")}
+    >
       {/* ── Brand ── */}
       <div className="flex items-center gap-3 pb-4 border-b border-[var(--color-line)]">
         <div className="relative shrink-0">
@@ -62,17 +81,33 @@ export const Sidebar = memo(function Sidebar() {
           <h1 className="m-0 text-sm font-bold bg-gradient-to-br from-white via-white to-emerald-300 text-transparent bg-clip-text leading-tight truncate">
             MineRelay
           </h1>
-          <span className="font-mono text-[0.65rem] uppercase tracking-[0.1em] text-[var(--color-text-muted)] font-medium leading-tight">
+          <span className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-[var(--color-text-muted)] font-medium leading-tight">
             Admin Panel
           </span>
         </div>
+        <button
+          type="button"
+          className="lg:hidden ml-auto size-11 -mr-2 grid place-items-center rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card-hover)] hover:text-[var(--color-text-primary)] transition-colors"
+          aria-label="Close navigation"
+          onClick={onClose}
+        >
+          <span
+            className="material-symbols-outlined text-[22px]"
+            aria-hidden="true"
+          >
+            close
+          </span>
+        </button>
       </div>
 
       {/* ── Server Switcher ── */}
       <div className="grid gap-2 pb-4 border-b border-[var(--color-line)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]"
+            >
               dns
             </span>
             <span className={ui.dataLabel}>Active Server</span>
@@ -114,7 +149,7 @@ export const Sidebar = memo(function Sidebar() {
 
       {/* ── Navigation ── */}
       <nav
-        className="grid content-start gap-1 overflow-y-auto pr-1 min-h-0 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:rounded-full"
+        className="grid content-start gap-1 lg:overflow-y-auto pr-1 min-h-0 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:rounded-full"
         aria-label="Sections"
       >
         {NAV_ITEMS.map((item) => {
@@ -133,9 +168,14 @@ export const Sidebar = memo(function Sidebar() {
                   : "before:scale-y-0 hover:before:scale-y-50",
               ].join(" ")}
               type="button"
-              onClick={() => setView(item.view)}
+              aria-current={active ? "page" : undefined}
+              onClick={() => {
+                setView(item.view);
+                onClose();
+              }}
             >
               <span
+                aria-hidden="true"
                 className={[
                   "material-symbols-outlined text-[20px] transition-colors duration-150",
                   active
@@ -186,7 +226,10 @@ export const Sidebar = memo(function Sidebar() {
             {/* Version info */}
             <div className="bg-black/20 border border-[var(--color-line)] rounded-[var(--radius-md)] p-3 grid gap-2">
               <div className="flex items-center gap-2 text-[0.78rem]">
-                <span className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]"
+                >
                   sports_esports
                 </span>
                 <span className="text-[var(--color-text-primary)] font-mono font-medium">
@@ -195,7 +238,10 @@ export const Sidebar = memo(function Sidebar() {
               </div>
               <div className="h-px bg-[var(--color-line)]" />
               <div className="flex items-center gap-2 text-[0.78rem]">
-                <span className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]"
+                >
                   memory
                 </span>
                 <span className="text-[var(--color-text-primary)] font-mono font-medium">
@@ -211,13 +257,16 @@ export const Sidebar = memo(function Sidebar() {
                   key={s.key}
                   className="bg-black/20 border border-[var(--color-line)] rounded-[var(--radius-sm)] py-2 px-1 grid place-items-center gap-0.5 overflow-hidden"
                 >
-                  <span className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]"
+                  >
                     {s.icon}
                   </span>
                   <span className="text-[0.8rem] font-semibold text-[var(--color-text-primary)] leading-none">
                     {counts[s.key]}
                   </span>
-                  <span className="text-[0.55rem] text-[var(--color-text-muted)] uppercase tracking-tight leading-none truncate max-w-full">
+                  <span className="text-[0.7rem] text-[var(--color-text-muted)] uppercase tracking-tight leading-none truncate max-w-full">
                     {s.label}
                   </span>
                 </div>
@@ -227,7 +276,10 @@ export const Sidebar = memo(function Sidebar() {
             {/* Pending publish warning */}
             {hasPendingPublish && (
               <div className="flex items-center gap-2 text-[0.78rem] font-semibold rounded-[var(--radius-sm)] px-3 py-2 bg-amber-500/5 border border-amber-500/20 text-amber-400">
-                <span className="material-symbols-outlined text-[16px]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[16px]"
+                >
                   publish
                 </span>
                 Requires Publish

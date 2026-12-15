@@ -40,7 +40,10 @@ function StepIndicator({ currentIndex }: { currentIndex: number }) {
                 }`}
               >
                 {isDone ? (
-                  <span className="material-symbols-outlined text-[16px]">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined text-[16px]"
+                  >
                     check
                   </span>
                 ) : (

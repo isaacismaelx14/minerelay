@@ -36,7 +36,12 @@ function IntegrationLanding({
     <div className="flex flex-col gap-8 max-w-7xl mx-auto w-full">
       <SectionHeader
         icon={
-          <span className="material-symbols-outlined text-[18px]">hub</span>
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[18px]"
+          >
+            hub
+          </span>
         }
         title="Select Integration"
         description="Choose a hosting service to manage your game servers."
@@ -75,7 +80,10 @@ function IntegrationLanding({
 
         <Card className="rounded-[var(--radius-md)] p-5 gap-4 opacity-40 cursor-not-allowed">
           <div className="w-10 h-10 rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-black/30 grid place-items-center">
-            <span className="material-symbols-outlined text-[20px] text-[var(--color-text-muted)]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[20px] text-[var(--color-text-muted)]"
+            >
               more_horiz
             </span>
           </div>
@@ -141,7 +149,7 @@ function ExarotonSetupFlow({
               }`}
             >
               <span
-                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[0.65rem] font-bold ${
+                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[0.7rem] font-bold ${
                   i < stepIndex
                     ? "bg-[var(--color-brand-primary)] text-white"
                     : i === stepIndex
@@ -167,14 +175,22 @@ function ExarotonSetupFlow({
         <div className="flex flex-col gap-5 mt-2">
           <SectionHeader
             icon={
-              <span className="material-symbols-outlined text-[18px]">key</span>
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px]"
+              >
+                key
+              </span>
             }
             title="Connect Exaroton Account"
             description="Enter your API key to link your Exaroton account."
           />
 
           <div className="rounded-[var(--radius-sm)] bg-emerald-500/5 border border-emerald-500/15 p-3 text-xs text-emerald-300/90 leading-relaxed flex items-start gap-2.5">
-            <span className="material-symbols-outlined text-emerald-400 text-[16px] mt-px shrink-0">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-emerald-400 text-[16px] mt-px shrink-0"
+            >
               shield
             </span>
             <span>
@@ -229,7 +245,12 @@ function ExarotonSetupFlow({
         <div className="flex flex-col gap-5 mt-2">
           <SectionHeader
             icon={
-              <span className="material-symbols-outlined text-[18px]">dns</span>
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px]"
+              >
+                dns
+              </span>
             }
             title="Select Server"
             description="Choose the server you want to manage within the client."
@@ -283,7 +304,10 @@ function ExarotonSetupFlow({
               variant="outline"
               size="md"
               icon={
-                <span className="material-symbols-outlined text-[16px]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[16px]"
+                >
                   refresh
                 </span>
               }
@@ -299,7 +323,10 @@ function ExarotonSetupFlow({
       {isSuccessStep ? (
         <div className="flex flex-col items-center gap-6 py-8">
           <div className="w-16 h-16 rounded-full bg-emerald-500/10 border-2 border-emerald-500/20 grid place-items-center">
-            <span className="material-symbols-outlined text-emerald-400 text-[32px]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-emerald-400 text-[32px]"
+            >
               check_circle
             </span>
           </div>
@@ -350,7 +377,10 @@ function ConnectedDashboard({
       <Card>
         <SectionHeader
           icon={
-            <span className="material-symbols-outlined text-[18px]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[18px]"
+            >
               account_circle
             </span>
           }
@@ -383,7 +413,10 @@ function ConnectedDashboard({
           <div className="flex items-start justify-between gap-2">
             <SectionHeader
               icon={
-                <span className="material-symbols-outlined text-[18px]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[18px]"
+                >
                   dns
                 </span>
               }
@@ -423,7 +456,12 @@ function ConnectedDashboard({
       <Card className="md:col-span-2">
         <SectionHeader
           icon={
-            <span className="material-symbols-outlined text-[18px]">tune</span>
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[18px]"
+            >
+              tune
+            </span>
           }
           title="Controls & Settings"
           description="Server actions, sync options, and player permissions."
@@ -436,7 +474,10 @@ function ConnectedDashboard({
             size="sm"
             disabled={exaroton.busy}
             icon={
-              <span className="material-symbols-outlined text-[16px]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[16px]"
+              >
                 play_arrow
               </span>
             }
@@ -449,7 +490,10 @@ function ConnectedDashboard({
             size="sm"
             disabled={exaroton.busy}
             icon={
-              <span className="material-symbols-outlined text-[16px]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[16px]"
+              >
                 refresh
               </span>
             }
@@ -462,7 +506,10 @@ function ConnectedDashboard({
             size="sm"
             disabled={exaroton.busy}
             icon={
-              <span className="material-symbols-outlined text-[16px]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[16px]"
+              >
                 stop
               </span>
             }

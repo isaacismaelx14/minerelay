@@ -17,7 +17,7 @@ const variantClasses = {
     shell:
       "relative w-full max-w-full min-[1081px]:min-w-[350px] rounded-[14px] border border-line bg-surface-subtle/60 px-3 pb-2 pt-3",
     label:
-      "absolute left-3 top-[-9px] bg-bg-surface px-2 text-[0.66rem] font-medium uppercase tracking-[0.08em] text-brand-accent",
+      "absolute left-3 top-[-9px] bg-bg-surface px-2 text-[0.7rem] font-medium uppercase tracking-[0.08em] text-brand-accent",
     controls:
       "flex w-full min-w-0 items-center justify-start gap-2.5 rounded-full px-2 py-2",
     statusBadge:
@@ -33,7 +33,7 @@ const variantClasses = {
     shell:
       "relative rounded-[12px] border border-dashed border-brand-indigo-border px-2 pb-2 pt-2.5",
     label:
-      "absolute left-3 top-[-9px] bg-bg-surface px-2 text-[0.66rem] font-medium uppercase tracking-[0.08em] text-brand-accent",
+      "absolute left-3 top-[-9px] bg-bg-surface px-2 text-[0.7rem] font-medium uppercase tracking-[0.08em] text-brand-accent",
     controls:
       "flex w-full min-w-0 items-center justify-start gap-2.5 rounded-full px-2 py-2",
     statusBadge:

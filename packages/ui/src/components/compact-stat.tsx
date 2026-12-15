@@ -54,7 +54,7 @@ export function CompactStat({
       >
         {value}
       </strong>
-      <span className="text-[0.6rem] uppercase tracking-widest text-text-muted opacity-80 group-hover:opacity-100 transition-opacity duration-300">
+      <span className="text-[0.7rem] uppercase tracking-widest text-text-muted opacity-80 group-hover:opacity-100 transition-opacity duration-300">
         {label}
       </span>
     </article>

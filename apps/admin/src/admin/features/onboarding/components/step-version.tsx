@@ -72,7 +72,10 @@ export function StepVersion({
       {mcVersion && (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-line-soft)] bg-[var(--color-bg-surface-elevated)] p-[16px] flex items-center gap-[16px] shadow-sm transition-all animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="flex bg-[var(--color-brand-primary)]/10 text-[var(--color-brand-primary)] h-[44px] w-[44px] items-center justify-center rounded-full ring-[4px] ring-[var(--color-brand-primary)]/5">
-            <span className="material-symbols-outlined text-[20px]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[20px]"
+            >
               check_circle
             </span>
           </div>
@@ -96,7 +99,10 @@ export function StepVersion({
           onClick={onNext}
         >
           Next
-          <span className="material-symbols-outlined text-[18px]">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[18px]"
+          >
             arrow_forward
           </span>
         </Button>

@@ -50,6 +50,7 @@ const ExarotonWidget = memo(function ExarotonWidget() {
           className="w-7 h-7 rounded-lg grid place-items-center cursor-pointer transition-all bg-transparent text-[var(--color-text-muted)] hover:not-disabled:bg-white/[0.08] hover:not-disabled:text-white disabled:opacity-30 disabled:cursor-not-allowed border-none"
           type="button"
           title="Start Server"
+          aria-label="Start Server"
           disabled={exaroton.busy || disableStartByStatus}
           onClick={() => void exarotonAction("start")}
         >
@@ -69,6 +70,7 @@ const ExarotonWidget = memo(function ExarotonWidget() {
           className="w-7 h-7 rounded-lg grid place-items-center cursor-pointer transition-all bg-transparent text-[var(--color-text-muted)] hover:not-disabled:bg-white/[0.08] hover:not-disabled:text-white disabled:opacity-30 disabled:cursor-not-allowed border-none"
           type="button"
           title="Restart Server"
+          aria-label="Restart Server"
           disabled={exaroton.busy || disableRestartByStatus}
           onClick={() => void exarotonAction("restart")}
         >
@@ -89,6 +91,7 @@ const ExarotonWidget = memo(function ExarotonWidget() {
           className="w-7 h-7 rounded-lg grid place-items-center cursor-pointer transition-all bg-transparent text-[var(--color-text-muted)] hover:not-disabled:bg-white/[0.08] hover:not-disabled:text-white disabled:opacity-30 disabled:cursor-not-allowed border-none"
           type="button"
           title="Stop Server"
+          aria-label="Stop Server"
           disabled={exaroton.busy || disableStopByStatus}
           onClick={() => void exarotonAction("stop")}
         >

@@ -86,7 +86,10 @@ export function ToastProvider({ children }: PropsWithChildren): ReactElement {
               ].join(" ")}
               role="status"
             >
-              <span className="material-symbols-outlined text-[18px] shrink-0">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px] shrink-0"
+              >
                 {toneIcon[t.tone]}
               </span>
               {t.text}

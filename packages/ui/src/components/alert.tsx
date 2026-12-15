@@ -35,7 +35,10 @@ export function Alert({
       )}
     >
       {icon && (
-        <span className="material-symbols-outlined text-[20px] shrink-0 mt-0.5">
+        <span
+          aria-hidden="true"
+          className="material-symbols-outlined text-[20px] shrink-0 mt-0.5"
+        >
           {icon}
         </span>
       )}

@@ -497,7 +497,7 @@ function AddModsModal({
                       </a>
                     </div>
                     {entry.deps.length > 0 ? (
-                      <div className="text-[10px] uppercase font-bold text-[#f59e0b]">
+                      <div className="text-[11px] uppercase font-bold text-[#f59e0b]">
                         +{entry.deps.length} deps
                       </div>
                     ) : null}
@@ -613,7 +613,7 @@ function AddModsModal({
                       />
                     </div>
                     <div className="flex flex-col items-end">
-                      <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase">
+                      <span className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase">
                         ID
                       </span>
                       <span
@@ -661,7 +661,7 @@ function AddModsModal({
                               </>
                             }
                           >
-                            <span className="px-2.5 py-1 rounded-lg bg-[#f59e0b]/8 text-[#fbbf24] text-[10px] font-bold border border-[#f59e0b]/20 flex items-center gap-1.5 backdrop-blur-sm cursor-default">
+                            <span className="px-2.5 py-1 rounded-lg bg-[#f59e0b]/8 text-[#fbbf24] text-[11px] font-bold border border-[#f59e0b]/20 flex items-center gap-1.5 backdrop-blur-sm cursor-default">
                               <UiIcon
                                 className="w-[11px] h-[11px]"
                                 name="extension"
@@ -672,7 +672,7 @@ function AddModsModal({
                         ) : null}
                         {installed ? (
                           <Tooltip content="This mod is already in your profile.">
-                            <span className="px-2.5 py-1 rounded-lg bg-[#10b981]/10 text-[#34d399] text-[10px] font-bold border border-[#10b981]/20 flex items-center gap-1.5 backdrop-blur-sm cursor-default">
+                            <span className="px-2.5 py-1 rounded-lg bg-[#10b981]/10 text-[#34d399] text-[11px] font-bold border border-[#10b981]/20 flex items-center gap-1.5 backdrop-blur-sm cursor-default">
                               <UiIcon
                                 className="w-[11px] h-[11px]"
                                 name="check_circle"
@@ -693,7 +693,7 @@ function AddModsModal({
                               content={sideTooltipText("Client", clientSide)}
                             >
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-default ${cs.bg}`}
+                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-default ${cs.bg}`}
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${cs.dot} shrink-0`}
@@ -705,7 +705,7 @@ function AddModsModal({
                               content={sideTooltipText("Server", serverSide)}
                             >
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-default ${ss.bg}`}
+                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-default ${ss.bg}`}
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${ss.dot} shrink-0`}
@@ -718,7 +718,7 @@ function AddModsModal({
                       })()
                     ) : serverHint ? (
                       <div className="mt-2.5">
-                        <span className="inline-flex items-center rounded-md border border-[var(--color-line)] bg-black/20 px-2 py-1 text-[10px] font-semibold text-[var(--color-text-secondary)]">
+                        <span className="inline-flex items-center rounded-md border border-[var(--color-line)] bg-black/20 px-2 py-1 text-[11px] font-semibold text-[var(--color-text-secondary)]">
                           {serverHint}
                         </span>
                       </div>
@@ -727,7 +727,7 @@ function AddModsModal({
 
                   <div className="flex items-center justify-between mt-2 pt-4 border-t border-[var(--color-line)]">
                     <div className="flex flex-col min-w-0 flex-1 mr-2">
-                      <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase">
+                      <span className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase">
                         Author
                       </span>
                       <span className="text-xs font-medium truncate">
@@ -842,11 +842,11 @@ function InstalledModRow({
         className={`relative shrink-0 overflow-visible ${!isLocked && "ml-6"}`}
       >
         {isLocked ? (
-          <span className="absolute -top-2 -right-2 z-20 rounded-full bg-[var(--color-brand-primary)] px-2 py-0.5 text-[9px] font-bold text-white shadow-lg hidden sm:block">
+          <span className="absolute -top-2 -right-2 z-20 rounded-full bg-[var(--color-brand-primary)] px-2 py-0.5 text-[11px] font-bold text-white shadow-lg hidden sm:block">
             CORE
           </span>
         ) : isDraft ? (
-          <span className="absolute -top-2 -right-2 z-20 rounded-full bg-[#f59e0b] px-2 py-0.5 text-[9px] font-bold text-white shadow-lg hidden sm:block">
+          <span className="absolute -top-2 -right-2 z-20 rounded-full bg-[#f59e0b] px-2 py-0.5 text-[11px] font-bold text-white shadow-lg hidden sm:block">
             DRAFT
           </span>
         ) : null}
@@ -870,7 +870,7 @@ function InstalledModRow({
             {mod.name}
           </h4>
           {mod.versionId ? (
-            <span className="text-[10px] bg-black/30 border border-[var(--color-line)] px-1.5 py-0.5 rounded font-mono text-[var(--color-text-muted)] hidden sm:block tracking-tight">
+            <span className="text-[11px] bg-black/30 border border-[var(--color-line)] px-1.5 py-0.5 rounded font-mono text-[var(--color-text-muted)] hidden sm:block tracking-tight">
               {mod.versionId}
             </span>
           ) : null}
@@ -886,11 +886,11 @@ function InstalledModRow({
             </a>
           ) : null}
         </div>
-        <p className="text-[10px] text-[var(--color-text-muted)] truncate m-0 mt-0.5 max-w-lg font-mono tracking-tight opacity-70">
+        <p className="text-[11px] text-[var(--color-text-muted)] truncate m-0 mt-0.5 max-w-lg font-mono tracking-tight opacity-70">
           {projectId || mod.sha256}
         </p>
         {compatibilityHint ? (
-          <p className="text-[10px] font-semibold text-[var(--color-danger)] m-0 mt-1">
+          <p className="text-[11px] font-semibold text-[var(--color-danger)] m-0 mt-1">
             {compatibilityHint}
           </p>
         ) : null}
@@ -899,7 +899,7 @@ function InstalledModRow({
       <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 sm:gap-4 shrink-0 sm:pl-4 sm:border-l border-[var(--color-line)]">
         {exaroton.connected ? (
           <div className="flex flex-col items-end sm:mr-2">
-            <span className="text-[10px] font-bold uppercase text-[var(--color-text-muted)] hidden sm:block">
+            <span className="text-[11px] font-bold uppercase text-[var(--color-text-muted)] hidden sm:block">
               Target
             </span>
             <select
@@ -942,7 +942,7 @@ function InstalledModRow({
               {versions.length > 0 ? (
                 <select
                   value={selectedVersion}
-                  className="bg-black/20 border border-[var(--color-line)] rounded-lg text-xs font-bold px-2 py-1 focus:border-[var(--color-brand-primary)] outline-none"
+                  className="bg-black/20 border border-[var(--color-line)] rounded-lg text-xs font-bold px-2 py-1 focus:border-[var(--color-brand-primary)]"
                   onChange={(event) =>
                     void actions.applyModVersion(
                       projectId,
@@ -1056,11 +1056,11 @@ function ModGridCardItem({
       <div className="flex justify-between items-start">
         <div className="relative shrink-0 overflow-visible">
           {isLocked ? (
-            <div className="absolute -top-2 -right-2 bg-[var(--color-brand-primary)] px-1.5 py-0.5 text-[8px] font-bold text-white rounded-full opacity-90 z-20 hidden sm:block shadow-lg">
+            <div className="absolute -top-2 -right-2 bg-[var(--color-brand-primary)] px-1.5 py-0.5 text-[11px] font-bold text-white rounded-full opacity-90 z-20 hidden sm:block shadow-lg">
               CORE
             </div>
           ) : isDraft ? (
-            <div className="absolute -top-2 -right-2 bg-[#f59e0b] px-1.5 py-0.5 text-[8px] font-bold text-white rounded-full opacity-90 z-20 hidden sm:block shadow-lg">
+            <div className="absolute -top-2 -right-2 bg-[#f59e0b] px-1.5 py-0.5 text-[11px] font-bold text-white rounded-full opacity-90 z-20 hidden sm:block shadow-lg">
               DRAFT
             </div>
           ) : null}
@@ -1107,16 +1107,16 @@ function ModGridCardItem({
         </div>
         <div className="flex flex-wrap items-center gap-2 mt-0.5">
           {mod.versionId ? (
-            <span className="text-[10px] bg-black/30 border border-[var(--color-line)] px-1.5 py-0.5 rounded font-mono text-[var(--color-text-muted)] max-w-[120px] truncate">
+            <span className="text-[11px] bg-black/30 border border-[var(--color-line)] px-1.5 py-0.5 rounded font-mono text-[var(--color-text-muted)] max-w-[120px] truncate">
               {mod.versionId}
             </span>
           ) : null}
-          <span className="text-[9px] text-[var(--color-text-muted)] truncate font-mono tracking-tight opacity-70">
+          <span className="text-[11px] text-[var(--color-text-muted)] truncate font-mono tracking-tight opacity-70">
             {projectId ||
               (mod.sha256 ? mod.sha256.substring(0, 12) + "..." : "Unknown ID")}
           </span>
           {compatibilityHint ? (
-            <span className="px-1.5 py-0.5 rounded-md bg-[var(--color-danger)]/10 text-[var(--color-danger)] text-[9px] font-bold border border-[var(--color-danger)]/20">
+            <span className="px-1.5 py-0.5 rounded-md bg-[var(--color-danger)]/10 text-[var(--color-danger)] text-[11px] font-bold border border-[var(--color-danger)]/20">
               {compatibilityHint}
             </span>
           ) : null}
@@ -1129,14 +1129,14 @@ function ModGridCardItem({
       >
         {exaroton.connected ? (
           <div className="flex flex-col items-start gap-1">
-            <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
               Environment
             </span>
             <select
               value={mod.side || (isFabric ? "both" : "client")}
               disabled={isLocked && !isFabric}
               title={isFancy ? "FancyMenu is User only" : "Install target"}
-              className="bg-black/20 border border-[var(--color-line)] rounded-lg text-xs font-bold px-2 py-1.5 w-full focus:border-[var(--color-brand-primary)] outline-none"
+              className="bg-black/20 border border-[var(--color-line)] rounded-lg text-xs font-bold px-2 py-1.5 w-full focus:border-[var(--color-brand-primary)]"
               onChange={(event) =>
                 void actions.setModInstallTarget(
                   projectId,
@@ -1172,7 +1172,7 @@ function ModGridCardItem({
               {versions.length > 0 ? (
                 <select
                   value={selectedVersion}
-                  className="bg-black/20 border border-[var(--color-line)] rounded-lg text-[11px] font-bold px-2 py-1.5 focus:border-[var(--color-brand-primary)] outline-none w-full cursor-pointer hover:bg-black/30 transition-colors"
+                  className="bg-black/20 border border-[var(--color-line)] rounded-lg text-[11px] font-bold px-2 py-1.5 focus:border-[var(--color-brand-primary)] w-full cursor-pointer hover:bg-black/30 transition-colors"
                   onChange={(event) =>
                     void actions.applyModVersion(
                       projectId,
@@ -1425,7 +1425,7 @@ export function ModManagerPage() {
                             | "both",
                         )
                       }
-                      className="bg-black/20 border border-[var(--color-line)] rounded-lg text-xs font-bold px-2 py-1 outline-none text-[var(--color-text-primary)]"
+                      className="bg-black/20 border border-[var(--color-line)] rounded-lg text-xs font-bold px-2 py-1 text-[var(--color-text-primary)]"
                     >
                       <option value="client" className="bg-[#1e1e1e]">
                         Bulk: User
