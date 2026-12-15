@@ -21,9 +21,10 @@ export function InvitesPage() {
     setForm,
     isBusy,
     status,
-    latestInviteToken,
+    latestInviteLink,
     canSubmit,
     createInvite,
+    copyInviteLink,
     revokeInvite,
   } = useInvitesPageModel();
 
@@ -169,10 +170,22 @@ export function InvitesPage() {
           >
             {isBusy.creating ? "Creating..." : "Create Invite"}
           </Button>
-          {latestInviteToken ? (
-            <span className="font-mono text-xs text-[var(--color-text-muted)]">
-              Latest link token: {latestInviteToken}
-            </span>
+          {latestInviteLink ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="font-mono text-xs text-[var(--color-text-muted)] truncate select-all"
+                title={latestInviteLink}
+              >
+                {latestInviteLink}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void copyInviteLink()}
+              >
+                Copy Link
+              </Button>
+            </div>
           ) : null}
         </div>
 

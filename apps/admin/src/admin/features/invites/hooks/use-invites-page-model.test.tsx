@@ -80,7 +80,24 @@ describe("useInvitesPageModel", () => {
       await result.current.createInvite();
     });
 
-    expect(result.current.latestInviteToken).toBe("token-abc");
+    expect(result.current.latestInviteLink).toBe(
+      `${window.location.origin}/invite/token-abc`,
+    );
     expect(result.current.status.tone).toBe("ok");
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    await act(async () => {
+      await result.current.copyInviteLink();
+    });
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/invite/token-abc`,
+    );
+    expect(result.current.status.text).toBe("Invite link copied.");
   });
 });

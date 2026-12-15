@@ -34,6 +34,10 @@ const DEFAULT_FORM: CreateInviteFormState = {
   playerOnly: false,
 };
 
+function buildInviteLink(token: string): string {
+  return `${window.location.origin}/invite/${encodeURIComponent(token)}`;
+}
+
 export function useInvitesPageModel() {
   const pathname = usePathname();
   const serverSlug = getServerSlugForPath(pathname);
@@ -44,9 +48,7 @@ export function useInvitesPageModel() {
     creating: false,
   });
   const [status, setStatus] = useState(DEFAULT_STATUS);
-  const [latestInviteToken, setLatestInviteToken] = useState<string | null>(
-    null,
-  );
+  const [latestInviteLink, setLatestInviteLink] = useState<string | null>(null);
 
   const setStatusMessage = useCallback((text: string, tone: StatusTone) => {
     setStatus({ text, tone });
@@ -114,7 +116,9 @@ export function useInvitesPageModel() {
         payload,
       );
 
-      setLatestInviteToken(created.inviteToken);
+      setLatestInviteLink(
+        created.inviteToken ? buildInviteLink(created.inviteToken) : null,
+      );
       setForm((current) => ({
         ...current,
         targetUsername: "",
@@ -157,6 +161,22 @@ export function useInvitesPageModel() {
     [serverSlug, setStatusMessage],
   );
 
+  const copyInviteLink = useCallback(async () => {
+    if (!latestInviteLink) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(latestInviteLink);
+      setStatusMessage("Invite link copied.", "ok");
+    } catch {
+      setStatusMessage(
+        "Failed to copy invite link. Select and copy it manually.",
+        "error",
+      );
+    }
+  }, [latestInviteLink, setStatusMessage]);
+
   const canSubmit = useMemo(() => {
     if (form.type === "username" && form.targetUsername.trim().length === 0) {
       return false;
@@ -171,10 +191,11 @@ export function useInvitesPageModel() {
     setForm,
     isBusy,
     status,
-    latestInviteToken,
+    latestInviteLink,
     canSubmit,
     loadInvites,
     createInvite,
+    copyInviteLink,
     revokeInvite,
   };
 }

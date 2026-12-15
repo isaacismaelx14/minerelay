@@ -232,6 +232,14 @@ export type CreateServerInvitePayload = {
   inviteToken: string | null;
 };
 
+export type AcceptServerInvitePayload = {
+  accepted: boolean;
+  serverId: string;
+  serverSlug: string | null;
+  role: ServerInviteRole | null;
+  playerOnly: boolean;
+};
+
 export type SystemSettingsPayload = {
   id: string;
   defaultServerLimit: number;
