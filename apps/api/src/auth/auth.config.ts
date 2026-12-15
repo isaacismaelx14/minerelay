@@ -11,6 +11,12 @@ import { organization } from 'better-auth/plugins/organization';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { username } from 'better-auth/plugins/username';
 import { createPrismaClientOptions } from '../db/prisma-client-options';
+import {
+  buildPasswordResetEmail,
+  buildVerificationEmail,
+} from '../email/auth-emails';
+import { createEmailSenderFromEnv } from '../email/create-email-sender';
+import type { EmailMessage } from '../email/email-sender';
 
 function apiError(
   status: ConstructorParameters<typeof APIError>[0],
@@ -23,6 +29,22 @@ function apiError(
 }
 
 const prisma = new PrismaClient(createPrismaClientOptions());
+const emailSender = createEmailSenderFromEnv(process.env);
+
+/**
+ * Fire-and-forget on purpose: awaiting delivery would make responses for
+ * existing accounts measurably slower, leaking which emails are registered.
+ */
+function dispatchEmail(message: EmailMessage, userId: string): void {
+  void emailSender.send(message).catch((error: unknown) => {
+    console.error('[auth] failed to send email', {
+      userId,
+      subject: message.subject,
+      error: (error as Error).message,
+    });
+  });
+}
+
 const USERNAME_REGEX = /^[A-Za-z0-9_]{3,24}$/;
 const DEV_AUTH_SECRET = 'minerelay-dev-secret-change-me-before-production-2026';
 const DEFAULT_SERVER_LIMIT = 5;
@@ -208,24 +230,14 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: ({ user, url }) => {
-      // TODO: wire to transactional email provider (Resend/SES).
-      console.info('[auth] password reset email', {
-        userId: user.id,
-        email: user.email,
-        url,
-      });
+      dispatchEmail(buildPasswordResetEmail({ to: user.email, url }), user.id);
       return Promise.resolve();
     },
   },
   emailVerification: {
     sendOnSignUp: true,
     sendVerificationEmail: ({ user, url }) => {
-      // TODO: wire to transactional email provider (Resend/SES).
-      console.info('[auth] verification email', {
-        userId: user.id,
-        email: user.email,
-        url,
-      });
+      dispatchEmail(buildVerificationEmail({ to: user.email, url }), user.id);
       return Promise.resolve();
     },
   },
