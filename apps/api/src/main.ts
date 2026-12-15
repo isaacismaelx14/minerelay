@@ -12,6 +12,7 @@ import { AppModule } from './app.module';
 import { getApiMetadata } from './app-metadata';
 import { auth } from './auth/auth.config';
 import { PrismaExceptionFilter } from './db/prisma-exception.filter';
+import { createCompressionMiddleware } from './http/compression';
 import {
   rewriteScopedAdminPath,
   runWithApiRequestScope,
@@ -25,6 +26,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new PrismaExceptionFilter(httpAdapterHost));
   app.setGlobalPrefix('v1');
+  app.use(createCompressionMiddleware());
 
   // Correlation ID and structured logging support
   app.use(
