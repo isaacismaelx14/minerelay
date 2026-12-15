@@ -1351,7 +1351,7 @@ export function useAppCore() {
 
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest(".app-context-menu")) {
+      if (target?.closest("[data-app-context-menu]")) {
         return;
       }
       setContextMenu(null);

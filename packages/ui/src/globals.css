@@ -1,5 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap");
+/* Self-hosted so the fonts load offline and under the launcher's CSP. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 
 /* Tell Tailwind v4 to scan @minerelay/ui source files for class names.
@@ -133,9 +135,9 @@
   --blur-soft: 10px;
 
   /* Typography */
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-display: "Outfit", "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-display: "Outfit Variable", "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   /* Spacing */
   --space-1: 6px;

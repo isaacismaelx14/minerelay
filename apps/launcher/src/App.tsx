@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { ToastProvider } from "@minerelay/ui";
+import { AppContextMenu, ConnectionBadge } from "./components/AppOverlays";
 import { ToastContainer } from "./components/ToastContainer";
 import { CloseModal } from "./components/CloseModal";
 import { CompactWindow } from "./components/CompactWindow";
@@ -36,62 +37,40 @@ export default function App() {
     handleCloseModalCancel,
   } = core;
 
-  const showLauncherStreamBadge =
-    isApiSourceMode && launcherStreamStatus !== "connected";
+  const overlays = (
+    <>
+      {isApiSourceMode && launcherStreamStatus !== "connected" ? (
+        <ConnectionBadge
+          status={launcherStreamStatus}
+          retryCount={launcherStreamRetryCount}
+          retryCountdownSec={launcherStreamRetryCountdownSec}
+          onRetry={() => retryLauncherServerStreamNow()}
+        />
+      ) : null}
+      <ToastContainer toasts={toasts} />
+      {contextMenu ? (
+        <AppContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onRefresh={() => handleContextMenuRefresh()}
+        />
+      ) : null}
+      {closeModalOpen ? (
+        <CloseModal
+          variant={closeModalVariant}
+          onQuit={handleCloseModalQuit}
+          onKeepInBackground={handleCloseModalKeepInBackground}
+          onCancel={handleCloseModalCancel}
+        />
+      ) : null}
+    </>
+  );
 
   if (isCompactWindow) {
     return (
       <ToastProvider>
         <CompactWindow core={core} />
-        {showLauncherStreamBadge ? (
-          <div
-            className="launcher-stream-indicator"
-            role="status"
-            aria-live="polite"
-          >
-            <span
-              className="launcher-stream-indicator-dot"
-              aria-hidden="true"
-            />
-            <span className="launcher-stream-indicator-text">
-              {launcherStreamStatus === "retrying"
-                ? `Lost connection · retrying in ${launcherStreamRetryCountdownSec}s (${launcherStreamRetryCount}/3)`
-                : "Lost connection · auto retry stopped"}
-            </span>
-            {launcherStreamStatus === "disconnected" ? (
-              <button
-                className="launcher-stream-indicator-btn"
-                onClick={() => retryLauncherServerStreamNow()}
-              >
-                Retry
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        <ToastContainer toasts={toasts} />
-        {contextMenu ? (
-          <div
-            className="app-context-menu"
-            role="menu"
-            style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
-          >
-            <button
-              className="app-context-menu-item"
-              role="menuitem"
-              onClick={() => handleContextMenuRefresh()}
-            >
-              Refresh
-            </button>
-          </div>
-        ) : null}
-        {closeModalOpen ? (
-          <CloseModal
-            variant={closeModalVariant}
-            onQuit={handleCloseModalQuit}
-            onKeepInBackground={handleCloseModalKeepInBackground}
-            onCancel={handleCloseModalCancel}
-          />
-        ) : null}
+        {overlays}
       </ToastProvider>
     );
   }
@@ -99,7 +78,7 @@ export default function App() {
   if (isSetupWindow && wizardActive) {
     return (
       <ToastProvider>
-        <main className="setup-onboarding-shell flex h-screen min-h-0 flex-col overflow-y-auto bg-[radial-gradient(circle_at_top_left,var(--color-brand-primary-ring),transparent_42%),radial-gradient(circle_at_bottom_right,var(--color-brand-secondary),transparent_48%),var(--color-bg-base)] px-4 py-5">
+        <main className="flex h-screen min-h-0 flex-col overflow-y-auto bg-[radial-gradient(circle_at_top_left,var(--color-brand-primary-ring),transparent_42%),radial-gradient(circle_at_bottom_right,var(--color-brand-secondary),transparent_48%),var(--color-bg-base)] px-4 py-5">
           <div className="my-auto grid w-full content-start gap-4">
             <header className="mx-auto grid w-full max-w-3xl shrink-0 gap-2 text-center">
               <p className="text-brand-accent m-0 font-mono text-[0.75rem] font-medium tracking-widest uppercase">
@@ -118,55 +97,7 @@ export default function App() {
             </Suspense>
           </div>
 
-          {showLauncherStreamBadge ? (
-            <div
-              className="launcher-stream-indicator"
-              role="status"
-              aria-live="polite"
-            >
-              <span
-                className="launcher-stream-indicator-dot"
-                aria-hidden="true"
-              />
-              <span className="launcher-stream-indicator-text">
-                {launcherStreamStatus === "retrying"
-                  ? `Lost connection · retrying in ${launcherStreamRetryCountdownSec}s (${launcherStreamRetryCount}/3)`
-                  : "Lost connection · auto retry stopped"}
-              </span>
-              {launcherStreamStatus === "disconnected" ? (
-                <button
-                  className="launcher-stream-indicator-btn"
-                  onClick={() => retryLauncherServerStreamNow()}
-                >
-                  Retry
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          <ToastContainer toasts={toasts} />
-          {contextMenu ? (
-            <div
-              className="app-context-menu"
-              role="menu"
-              style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
-            >
-              <button
-                className="app-context-menu-item"
-                role="menuitem"
-                onClick={() => handleContextMenuRefresh()}
-              >
-                Refresh
-              </button>
-            </div>
-          ) : null}
-          {closeModalOpen ? (
-            <CloseModal
-              variant={closeModalVariant}
-              onQuit={handleCloseModalQuit}
-              onKeepInBackground={handleCloseModalKeepInBackground}
-              onCancel={handleCloseModalCancel}
-            />
-          ) : null}
+          {overlays}
         </main>
       </ToastProvider>
     );
@@ -177,52 +108,7 @@ export default function App() {
       <Suspense>
         <DesktopWorkspace core={core} />
       </Suspense>
-      {showLauncherStreamBadge ? (
-        <div
-          className="launcher-stream-indicator"
-          role="status"
-          aria-live="polite"
-        >
-          <span className="launcher-stream-indicator-dot" aria-hidden="true" />
-          <span className="launcher-stream-indicator-text">
-            {launcherStreamStatus === "retrying"
-              ? `Lost connection · retrying in ${launcherStreamRetryCountdownSec}s (${launcherStreamRetryCount}/3)`
-              : "Lost connection · auto retry stopped"}
-          </span>
-          {launcherStreamStatus === "disconnected" ? (
-            <button
-              className="launcher-stream-indicator-btn"
-              onClick={() => retryLauncherServerStreamNow()}
-            >
-              Retry
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      <ToastContainer toasts={toasts} />
-      {contextMenu ? (
-        <div
-          className="app-context-menu"
-          role="menu"
-          style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
-        >
-          <button
-            className="app-context-menu-item"
-            role="menuitem"
-            onClick={() => handleContextMenuRefresh()}
-          >
-            Refresh
-          </button>
-        </div>
-      ) : null}
-      {closeModalOpen ? (
-        <CloseModal
-          variant={closeModalVariant}
-          onQuit={handleCloseModalQuit}
-          onKeepInBackground={handleCloseModalKeepInBackground}
-          onCancel={handleCloseModalCancel}
-        />
-      ) : null}
+      {overlays}
     </ToastProvider>
   );
 }
