@@ -5,8 +5,12 @@ import {
   DEFAULT_INVITE_TTL_HOURS,
   DEFAULT_SERVER_LIMIT,
   normalizeEmail,
-  normalizeServerSlug,
 } from '../src/tenancy/tenancy.constants';
+import {
+  allocateUniqueSlug,
+  isServerBackfilled,
+  pickBackfillOwnerId,
+} from '../src/tenancy/multitenant-cutover';
 
 const prisma = new PrismaClient(createPrismaClientOptions());
 
@@ -36,7 +40,7 @@ async function ensureSystemSettings() {
   });
 }
 
-async function migrateServers() {
+async function migrateServers(systemOwnerIds: string[]) {
   const appDefaults = await prisma.appSetting.findUnique({
     where: { id: 'global' },
   });
@@ -53,21 +57,44 @@ async function migrateServers() {
     },
   });
 
-  for (const server of servers) {
-    const baseSlug = normalizeServerSlug(
-      server.slug || server.profileId || server.name,
-    );
-    const slug = baseSlug || `server-${server.id.slice(0, 8)}`;
+  const [serverSlugs, organizationSlugs, firstUser] = await Promise.all([
+    prisma.server.findMany({
+      where: { slug: { not: null } },
+      select: { slug: true },
+    }),
+    prisma.organization.findMany({ select: { slug: true } }),
+    prisma.user.findFirst({
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    }),
+  ]);
+  const takenSlugs = new Set<string>([
+    ...serverSlugs.flatMap((row) => (row.slug ? [row.slug] : [])),
+    ...organizationSlugs.map((row) => row.slug),
+  ]);
+  const ownerlessServerIds: string[] = [];
 
-    const ownerUserId =
-      server.ownerUserId ||
-      (
-        await prisma.user.findFirst({
-          orderBy: { createdAt: 'asc' },
-          select: { id: true },
-        })
-      )?.id ||
-      null;
+  for (const server of servers) {
+    if (isServerBackfilled(server)) {
+      continue;
+    }
+
+    const slug =
+      server.slug ??
+      allocateUniqueSlug(
+        server.profileId || server.name,
+        server.id,
+        takenSlugs,
+      );
+
+    const ownerUserId = pickBackfillOwnerId({
+      currentOwnerId: server.ownerUserId,
+      systemOwnerIds,
+      firstUserId: firstUser?.id ?? null,
+    });
+    if (!ownerUserId) {
+      ownerlessServerIds.push(server.id);
+    }
 
     await prisma.$transaction(async (tx) => {
       let organizationId = server.organizationId;
@@ -161,13 +188,21 @@ async function migrateServers() {
       });
     });
   }
+
+  if (ownerlessServerIds.length > 0) {
+    console.warn(
+      `[migration] ${ownerlessServerIds.length} server(s) have no owner yet: ${ownerlessServerIds.join(', ')}. ` +
+        'Sign up a BOOTSTRAP_SYSTEM_OWNER_EMAILS account and re-run this script.',
+    );
+  }
 }
 
-async function bootstrapSystemOwnersAndAllowlist() {
+async function bootstrapSystemOwnersAndAllowlist(): Promise<string[]> {
   const ownerEmails = parseCsvEnv('BOOTSTRAP_SYSTEM_OWNER_EMAILS').map(
     normalizeEmail,
   );
   const allowlistEmails = parseCsvEnv('ALLOWLIST_EMAILS').map(normalizeEmail);
+  const systemOwnerIds: string[] = [];
 
   for (const email of ownerEmails) {
     const user = await prisma.user.findUnique({
@@ -191,6 +226,7 @@ async function bootstrapSystemOwnersAndAllowlist() {
       },
       update: {},
     });
+    systemOwnerIds.push(user.id);
   }
 
   for (const email of allowlistEmails) {
@@ -206,14 +242,17 @@ async function bootstrapSystemOwnersAndAllowlist() {
       },
     });
   }
+
+  return systemOwnerIds;
 }
 
 async function main() {
   console.info('[migration] starting multitenant cutover backfill');
 
   await ensureSystemSettings();
-  await migrateServers();
-  await bootstrapSystemOwnersAndAllowlist();
+  // Owners are bootstrapped first so they, not the oldest account, own legacy servers.
+  const systemOwnerIds = await bootstrapSystemOwnersAndAllowlist();
+  await migrateServers(systemOwnerIds);
 
   console.info('[migration] completed multitenant cutover backfill');
 }
