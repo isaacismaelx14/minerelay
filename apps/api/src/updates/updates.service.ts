@@ -20,6 +20,13 @@ export class UpdatesService {
     const latest = await this.prisma.profileVersion.findFirst({
       where: { serverId },
       orderBy: { version: 'desc' },
+      select: {
+        version: true,
+        summaryAdd: true,
+        summaryRemove: true,
+        summaryUpdate: true,
+        summaryKeep: true,
+      },
     });
 
     if (!latest) {
