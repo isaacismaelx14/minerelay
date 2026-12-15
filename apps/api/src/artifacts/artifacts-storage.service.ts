@@ -9,13 +9,21 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, writeFile, type FileHandle } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, extname, relative, resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 
 type StoredArtifact = {
   body: Buffer;
   contentType: string;
+};
+
+export type ArtifactStream = {
+  stream: Readable;
+  contentType: string;
+  contentLength?: number;
 };
 
 @Injectable()
@@ -154,21 +162,37 @@ export class ArtifactsStorageService {
   }
 
   async getArtifact(key: string): Promise<StoredArtifact> {
+    const artifact = await this.openArtifactStream(key);
+    return {
+      body: await buffer(artifact.stream),
+      contentType: artifact.contentType,
+    };
+  }
+
+  async openArtifactStream(key: string): Promise<ArtifactStream> {
     const safeKey = this.normalizeKey(key);
     if (this.storageBackend === 's3') {
-      return this.getS3Artifact(safeKey);
+      return this.openS3ArtifactStream(safeKey);
     }
 
-    const absolutePath = await this.resolveReadableLocalPath(safeKey);
-    const body = await readFile(absolutePath).catch(() => null);
-    if (!body) {
+    const handle = await this.openLocalArtifact(safeKey);
+    try {
+      const info = await handle.stat();
+      if (!info.isFile()) {
+        throw new NotFoundException('Artifact not found');
+      }
+      return {
+        stream: handle.createReadStream(),
+        contentType: this.contentTypeForKey(safeKey),
+        contentLength: info.size,
+      };
+    } catch (error) {
+      await handle.close().catch(() => undefined);
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
       throw new NotFoundException('Artifact not found');
     }
-
-    return {
-      body,
-      contentType: this.contentTypeForKey(safeKey),
-    };
   }
 
   private get storageBackend(): 'local' | 's3' {
@@ -209,8 +233,10 @@ export class ArtifactsStorageService {
     return resolve(homedir(), '.minerelay', 'artifacts');
   }
 
-  private resolveLocalPath(key: string): string {
-    const root = this.resolveArtifactsRoot();
+  private resolveLocalPath(
+    key: string,
+    root = this.resolveArtifactsRoot(),
+  ): string {
     const absolutePath = resolve(root, key);
     const rel = relative(root, absolutePath);
     if (rel.startsWith('..')) {
@@ -219,17 +245,28 @@ export class ArtifactsStorageService {
     return absolutePath;
   }
 
-  private async resolveReadableLocalPath(key: string): Promise<string> {
-    const primaryPath = this.resolveLocalPath(key);
-    const legacyRoot = resolve(homedir(), '.mss-client', 'artifacts');
-    const legacyPath = resolve(legacyRoot, key);
+  // Open directly and fall back on ENOENT instead of stat-then-read, which
+  // costs an extra syscall and races with concurrent writes.
+  private async openLocalArtifact(key: string): Promise<FileHandle> {
+    const candidates = [
+      this.resolveLocalPath(key),
+      this.resolveLocalPath(
+        key,
+        resolve(homedir(), '.mss-client', 'artifacts'),
+      ),
+    ];
 
-    try {
-      await stat(primaryPath);
-      return primaryPath;
-    } catch {
-      return legacyPath;
+    for (const path of candidates) {
+      try {
+        return await open(path, 'r');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') {
+          throw new NotFoundException('Artifact not found');
+        }
+      }
     }
+
+    throw new NotFoundException('Artifact not found');
   }
 
   private normalizeKey(rawKey: string): string {
@@ -307,7 +344,7 @@ export class ArtifactsStorageService {
     }
   }
 
-  private async getS3Artifact(key: string): Promise<StoredArtifact> {
+  private async openS3ArtifactStream(key: string): Promise<ArtifactStream> {
     if (!this.s3Client || !this.s3Bucket) {
       throw new BadGatewayException('S3 storage is not configured');
     }
@@ -319,14 +356,18 @@ export class ArtifactsStorageService {
           Key: key,
         }),
       );
-      const body = await response.Body?.transformToByteArray();
-      if (!body || body.length === 0) {
+      const body = response.Body;
+      if (!(body instanceof Readable) || response.ContentLength === 0) {
+        if (body instanceof Readable) {
+          body.destroy();
+        }
         throw new NotFoundException('Artifact not found');
       }
 
       return {
-        body: Buffer.from(body),
+        stream: body,
         contentType: response.ContentType || this.contentTypeForKey(key),
+        contentLength: response.ContentLength,
       };
     } catch (error) {
       if (error instanceof NotFoundException) {
