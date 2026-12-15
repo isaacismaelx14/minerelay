@@ -169,6 +169,7 @@ describe('TenancyService', () => {
     });
 
     expect(result.accepted).toBe(true);
+    expect(result.serverSlug).toBe('alpha');
     expect(tx.serverPlayer.upsert).toHaveBeenCalledTimes(1);
     expect(tx.member.upsert).toHaveBeenCalledTimes(1);
     expect(tx.serverInvitation.update).toHaveBeenCalledTimes(1);

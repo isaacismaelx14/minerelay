@@ -895,6 +895,7 @@ export class TenancyService {
     return {
       accepted: true,
       serverId: invitation.serverId,
+      serverSlug: server.slug,
       role: invitation.role,
       playerOnly: invitation.playerOnly,
     };
