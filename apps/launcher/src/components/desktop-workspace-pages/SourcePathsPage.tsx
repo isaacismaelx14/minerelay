@@ -1,34 +1,25 @@
 import { Alert, Button, Card, Details } from "@minerelay/ui";
 import { DraftTextInput } from "../DraftTextInput";
 import { useState } from "react";
-import type { DesktopWorkspaceCore, DesktopWorkspacePageStyles } from "./types";
+import type { DesktopWorkspaceCore } from "./types";
+import {
+  blockClass,
+  paneHeadClass,
+  subtitleClass,
+  paneGridClass,
+  panelCardClass,
+  h3Class,
+  dataListClass,
+  dataItemClass,
+  dataLabelClass,
+  dataValueClass,
+  actionsRowClass,
+  inputBaseClass,
+  selectClass,
+  detailsClass,
+} from "./styles";
 
-export function SourcePathsPage({
-  core,
-  styles,
-}: {
-  core: DesktopWorkspaceCore;
-  styles: DesktopWorkspacePageStyles;
-}) {
-  const {
-    blockClass,
-    paneHeadClass,
-    subtitleClass,
-    paneGridClass,
-    panelCardClass,
-    h3Class,
-    dataListClass,
-    dataItemClass,
-    dataLabelClass,
-    dataValueClass,
-    actionsRowClass,
-    primaryButtonClass,
-    ghostButtonClass,
-    inputBaseClass,
-    selectClass,
-    detailsClass,
-  } = styles;
-
+export function SourcePathsPage({ core }: { core: DesktopWorkspaceCore }) {
   const {
     launcherAccountSession,
     launcherAccountServers,
@@ -114,7 +105,7 @@ export function SourcePathsPage({
                   onChange={(event) => setPairLinkInput(event.target.value)}
                 />
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void applyLauncherPairLink(pairLinkInput)}
                   disabled={isActionBusy("launcher:applyPairLink")}
                 >
@@ -170,7 +161,7 @@ export function SourcePathsPage({
 
             <div className={actionsRowClass}>
               <Button
-                className={primaryButtonClass}
+                variant="primary"
                 onClick={() => void openLauncherBrowserLogin()}
                 disabled={isActionBusy("launcher:browserLogin")}
               >
@@ -182,7 +173,7 @@ export function SourcePathsPage({
               </Button>
               {isApiSourceMode ? (
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void logoutLauncherAccount()}
                   disabled={isActionBusy("launcher:logout")}
                 >
@@ -268,7 +259,7 @@ export function SourcePathsPage({
                     onCommit={(path) => void updateCustomPath(path)}
                   />
                   <Button
-                    className={ghostButtonClass}
+                    variant="ghost"
                     onClick={() => void pickManualLauncherFromSettings()}
                     disabled={isActionBusy("settings:pickLauncherPath")}
                   >
@@ -279,7 +270,7 @@ export function SourcePathsPage({
                 </div>
               </div>
             ) : (
-              <div className="border-l-brand-indigo rounded-md border-l-[3px] bg-[rgba(255,255,255,0.03)] p-3">
+              <div className="border-l-brand-primary bg-surface-soft-hover rounded-md border-l-[3px] p-3">
                 <p
                   className={subtitleClass}
                   style={{ margin: 0, fontSize: "0.8rem" }}
@@ -348,7 +339,7 @@ export function SourcePathsPage({
               />
               <div className={actionsRowClass}>
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void pickMinecraftRootFromSettings()}
                   disabled={isActionBusy("settings:pickMinecraftPath")}
                 >
@@ -357,7 +348,7 @@ export function SourcePathsPage({
                     : "Pick Dir"}
                 </Button>
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void refreshVersionReadiness()}
                 >
                   Refresh

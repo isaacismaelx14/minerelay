@@ -218,7 +218,7 @@ export function CompactWindow({
                 <>
                   <Alert
                     tone="info"
-                    className="w-full text-left text-[0.78rem] py-2 px-3"
+                    className="w-full px-3 py-2 text-left text-[0.78rem]"
                   >
                     {isSyncing
                       ? "Applying updates…"
@@ -310,9 +310,11 @@ export function CompactWindow({
           />
         </section>
 
-        <footer className="text-text-muted flex shrink-0 items-center justify-between gap-2 font-mono text-[0.75rem]">
-          <p>Session: {sessionStatus.phase.replaceAll("_", " ")}</p>
-          <p>Last check: {formatTime(lastCheckAt)}</p>
+        <footer className="text-text-muted flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[0.75rem]">
+          <p className="min-w-0 truncate">
+            Session: {sessionStatus.phase.replaceAll("_", " ")}
+          </p>
+          <p className="shrink-0">Last check: {formatTime(lastCheckAt)}</p>
         </footer>
       </div>
     </main>

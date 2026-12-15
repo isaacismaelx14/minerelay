@@ -1,37 +1,28 @@
-import { Card, Details, ProgressBar } from "@minerelay/ui";
+import { Button, Card, Details, ProgressBar } from "@minerelay/ui";
 import { ServerControlBar } from "../ServerControlBar";
 import { bytesToHuman, formatEta } from "../../utils";
-import type { DesktopWorkspaceCore, DesktopWorkspacePageStyles } from "./types";
-export function OverviewPage({
-  core,
-  styles,
-}: {
-  core: DesktopWorkspaceCore;
-  styles: DesktopWorkspacePageStyles;
-}) {
-  const {
-    blockClass,
-    subtitleClass,
-    paneGridClass,
-    panelCardClass,
-    h3Class,
-    dataListClass,
-    dataItemClass,
-    dataLabelClass,
-    dataValueClass,
-    summaryGridClass,
-    summaryItemClass,
-    summaryValueClass,
-    summaryLabelClass,
-    overviewListClass,
-    overviewChipClass,
-    detailsClass,
-    metricsClass,
-    actionsRowClass,
-    ghostButtonClass,
-    primaryButtonClass,
-  } = styles;
-
+import type { DesktopWorkspaceCore } from "./types";
+import {
+  blockClass,
+  subtitleClass,
+  paneGridClass,
+  panelCardClass,
+  h3Class,
+  dataListClass,
+  dataItemClass,
+  dataLabelClass,
+  dataValueClass,
+  summaryGridClass,
+  summaryItemClass,
+  summaryValueClass,
+  summaryLabelClass,
+  overviewListClass,
+  overviewChipClass,
+  detailsClass,
+  metricsClass,
+  actionsRowClass,
+} from "./styles";
+export function OverviewPage({ core }: { core: DesktopWorkspaceCore }) {
   const {
     screen,
     sync,
@@ -188,8 +179,8 @@ export function OverviewPage({
 
       {/* Fix Conflicts action row */}
       <div className={actionsRowClass}>
-        <button
-          className={ghostButtonClass}
+        <Button
+          variant="ghost"
           onClick={() => void checkDiskConflicts()}
           disabled={
             isActionBusy("disk:checkConflicts") ||
@@ -213,7 +204,7 @@ export function OverviewPage({
           {isActionBusy("disk:checkConflicts")
             ? "Scanning..."
             : "Check Conflicts"}
-        </button>
+        </Button>
       </div>
 
       {/* Disk conflict report panel */}
@@ -228,7 +219,7 @@ export function OverviewPage({
             <button
               onClick={dismissDiskConflictReport}
               aria-label="Dismiss conflict report"
-              className="shrink-0 rounded-md p-1 text-[var(--color-text-muted)] transition-colors hover:bg-[rgba(255,255,255,0.08)] hover:text-white"
+              className="hover:bg-line-muted shrink-0 rounded-md p-1 text-[var(--color-text-muted)] transition-colors hover:text-white"
             >
               <svg
                 aria-hidden="true"
@@ -258,7 +249,7 @@ export function OverviewPage({
 
           {diskConflictReport.extraFiles.length > 0 ? (
             <div>
-              <p className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[#e0a84a]">
+              <p className="mb-2 text-[0.75rem] font-semibold tracking-[0.05em] text-[var(--color-warning-bright)] uppercase">
                 Extra files ({diskConflictReport.extraFiles.length}) — may be
                 from a different Minecraft/Fabric/Forge version
               </p>
@@ -266,7 +257,7 @@ export function OverviewPage({
                 {diskConflictReport.extraFiles.map((f) => (
                   <span
                     key={f.filename}
-                    className="rounded-[8px] border border-[rgba(224,168,74,0.3)] bg-[rgba(224,168,74,0.08)] px-2.5 py-1.5 font-mono text-[0.78rem] text-[#e0a84a]"
+                    className="rounded-[8px] border border-[var(--color-warning-border-strong)] bg-[var(--color-warning-bg)] px-2.5 py-1.5 font-mono text-[0.78rem] text-[var(--color-warning-bright)]"
                   >
                     {f.filename}
                   </span>
@@ -277,7 +268,7 @@ export function OverviewPage({
 
           {diskConflictReport.missingFiles.length > 0 ? (
             <div>
-              <p className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[var(--color-danger-soft-text)]">
+              <p className="mb-2 text-[0.75rem] font-semibold tracking-[0.05em] text-[var(--color-danger-soft-text)] uppercase">
                 Missing files ({diskConflictReport.missingFiles.length}) —
                 required by server profile
               </p>
@@ -285,7 +276,7 @@ export function OverviewPage({
                 {diskConflictReport.missingFiles.map((f) => (
                   <span
                     key={f.filename}
-                    className="rounded-[8px] border border-[rgba(184,78,78,0.3)] bg-[rgba(184,78,78,0.08)] px-2.5 py-1.5 font-mono text-[0.78rem] text-[#e07a7a]"
+                    className="rounded-[8px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-2.5 py-1.5 font-mono text-[0.78rem] text-[#e07a7a]"
                   >
                     {f.name}
                   </span>
@@ -296,8 +287,8 @@ export function OverviewPage({
 
           {diskConflictReport.hasConflicts ? (
             <div className="flex flex-wrap gap-3 pt-1">
-              <button
-                className={primaryButtonClass}
+              <Button
+                variant="primary"
                 onClick={() => void fixDiskConflicts()}
                 disabled={
                   isActionBusy("disk:fixConflicts") ||
@@ -319,7 +310,7 @@ export function OverviewPage({
                 {isActionBusy("disk:fixConflicts")
                   ? "Fixing..."
                   : `Fix Conflicts${diskConflictReport.extraFiles.length > 0 ? ` (move ${diskConflictReport.extraFiles.length} extra to _mvl_orphaned)` : ""}${diskConflictReport.missingFiles.length > 0 ? " + sync missing" : ""}`}
-              </button>
+              </Button>
             </div>
           ) : null}
         </Card>
@@ -333,7 +324,7 @@ export function OverviewPage({
             <button
               onClick={dismissFixConflictsResult}
               aria-label="Dismiss fix result"
-              className="shrink-0 rounded-md p-1 text-text-muted transition-colors hover:bg-line-muted hover:text-white"
+              className="text-text-muted hover:bg-line-muted shrink-0 rounded-md p-1 transition-colors hover:text-white"
             >
               <svg
                 aria-hidden="true"
