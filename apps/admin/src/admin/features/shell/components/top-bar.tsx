@@ -29,10 +29,10 @@ const ExarotonWidget = memo(function ExarotonWidget() {
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${
             statusTone === "ok"
-              ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"
+              ? "bg-[var(--color-success-bright)] shadow-[0_0_6px_var(--color-success-glow)]"
               : statusTone === "error"
-                ? "bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.5)]"
-                : "bg-gray-500"
+                ? "bg-[var(--color-danger-bright)] shadow-[0_0_6px_var(--color-danger-border-emphasis)]"
+                : "bg-[var(--color-text-muted)]"
           }`}
         />
         <span className="text-sm font-semibold text-white">{server.name}</span>
@@ -181,8 +181,8 @@ export const TopBar = memo(function TopBar() {
           <span
             className={`text-xs font-semibold px-2.5 py-1 rounded-lg border whitespace-nowrap ${
               hasPendingPublish
-                ? "text-orange-400 bg-orange-500/10 border-orange-500/20"
-                : "text-yellow-400 bg-yellow-500/10 border-yellow-500/20"
+                ? "text-[var(--color-warning-bright)] bg-[var(--color-warning-bg)] border-[var(--color-warning-border-strong)]"
+                : "text-[var(--color-info-bright)] bg-[var(--color-info-bg)] border-[var(--color-info-border)]"
             }`}
           >
             {hasPendingPublish ? "Requires Publish" : "Draft pending"}
@@ -252,7 +252,7 @@ export const TopBar = memo(function TopBar() {
             onClose={() => setShowDiscardConfirm(false)}
           />
           <div className="p-5 overflow-y-auto">
-            <p className="border border-amber-500/30 bg-amber-500/10 text-amber-400 p-4 rounded-xl text-sm leading-relaxed m-0">
+            <p className="border border-[var(--color-warning-border-strong)] bg-[var(--color-warning-bg)] text-[var(--color-warning-bright)] p-4 rounded-xl text-sm leading-relaxed m-0">
               All unsaved changes will be lost. The profile will be reloaded
               from the last published state.
             </p>
@@ -268,7 +268,7 @@ export const TopBar = memo(function TopBar() {
             <Button
               variant="warn"
               size="md"
-              className="!bg-amber-500 !text-black !border-transparent hover:not-disabled:!bg-amber-400 shadow-lg shadow-amber-500/20"
+              className="!bg-[var(--color-warning)] !text-black !border-transparent hover:not-disabled:!bg-[var(--color-warning-bright)] shadow-lg shadow-[color:var(--color-warning-shadow-soft)]"
               onClick={() => {
                 void discardDraft().then(() => {
                   const s = statuses.draft;

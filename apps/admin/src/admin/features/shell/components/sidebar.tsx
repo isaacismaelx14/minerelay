@@ -83,7 +83,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
       {/* ── Brand ── */}
       <div className="flex items-center gap-3 pb-4 border-b border-[var(--color-line)]">
         <div className="relative shrink-0">
-          <div className="absolute -inset-1.5 rounded-xl bg-[#51C878]/15 blur-lg" />
+          <div className="absolute -inset-1.5 rounded-xl bg-[var(--color-brand-primary)]/15 blur-lg" />
           <MineRelayLogo size={34} className="relative" />
         </div>
         <div className="grid gap-0.5 min-w-0">
@@ -157,7 +157,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
           }}
         />
         {serverSwitcher.error ? (
-          <span className="text-[0.72rem] text-red-300 leading-snug">
+          <span className="text-[0.72rem] text-[var(--color-danger-soft-text)] leading-snug">
             {serverSwitcher.error}
           </span>
         ) : null}
@@ -174,10 +174,10 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
             <button
               key={item.view}
               className={[
-                "group relative flex items-center gap-3 w-full rounded-[var(--radius-md)] px-3 py-2.5 text-[0.85rem] font-medium text-left cursor-pointer transition-all duration-150 ease-out border border-transparent",
+                "group relative flex items-center gap-3 w-full rounded-[var(--radius-md)] px-3 py-2.5 text-[0.85rem] font-medium text-left cursor-pointer transition-all duration-150 ease-out border",
                 active
-                  ? "bg-gradient-to-r from-[rgba(99,102,241,0.15)] to-[rgba(99,102,241,0.03)] border-[rgba(99,102,241,0.2)] text-white font-semibold"
-                  : "bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card-hover)] hover:text-white",
+                  ? "bg-[var(--color-brand-indigo-bg)] border-[color:var(--color-brand-indigo-border)] text-white font-semibold"
+                  : "border-transparent bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card-hover)] hover:text-white",
                 "before:absolute before:left-0 before:top-1/4 before:bottom-1/4 before:w-[3px] before:rounded-r before:bg-[var(--color-brand-primary)] before:transition-transform before:duration-150",
                 active
                   ? "before:scale-y-100"
@@ -291,7 +291,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
 
             {/* Pending publish warning */}
             {hasPendingPublish && (
-              <div className="flex items-center gap-2 text-[0.78rem] font-semibold rounded-[var(--radius-sm)] px-3 py-2 bg-amber-500/5 border border-amber-500/20 text-amber-400">
+              <div className="flex items-center gap-2 text-[0.78rem] font-semibold rounded-[var(--radius-sm)] px-3 py-2 bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] text-[var(--color-warning-bright)]">
                 <span
                   aria-hidden="true"
                   className="material-symbols-outlined text-[16px]"
