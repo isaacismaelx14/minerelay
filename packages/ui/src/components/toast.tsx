@@ -81,7 +81,7 @@ export function ToastProvider({ children }: PropsWithChildren): ReactElement {
             <div
               key={t.id}
               className={[
-                "pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-[var(--radius-md)] border border-line backdrop-blur-xl shadow-[0_12px_40px_var(--color-shadow-xl)] text-sm font-medium animate-[slideUp_0.3s_cubic-bezier(0.34,1.56,0.64,1)]",
+                "pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-[var(--radius-md)] border border-line backdrop-blur-xl shadow-[0_12px_40px_var(--color-shadow-xl)] text-sm font-medium animate-[slideUp_0.3s_cubic-bezier(0.22,1,0.36,1)]",
                 toneStyles[t.tone],
               ].join(" ")}
               role="status"

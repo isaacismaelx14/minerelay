@@ -175,23 +175,25 @@ export const TopBar = memo(function TopBar() {
       </div>
 
       {/* Right side: status + actions */}
-      <div className="flex items-center gap-2.5 flex-wrap">
-        {/* Status badge */}
-        {hasPendingPublish || hasSavedDraft ? (
-          <span
-            className={`text-xs font-semibold px-2.5 py-1 rounded-lg border whitespace-nowrap ${
-              hasPendingPublish
-                ? "text-[var(--color-warning-bright)] bg-[var(--color-warning-bg)] border-[var(--color-warning-border-strong)]"
-                : "text-[var(--color-info-bright)] bg-[var(--color-info-bg)] border-[var(--color-info-border)]"
-            }`}
-          >
-            {hasPendingPublish ? "Requires Publish" : "Draft pending"}
-          </span>
-        ) : (
-          <span className="text-xs text-[var(--color-text-muted)] px-2.5 py-1">
-            All changes published
-          </span>
-        )}
+      <div className="flex w-full flex-wrap items-center justify-end gap-2.5 sm:w-auto">
+        {/* Status badge: own row on phones so the actions stay together */}
+        <div className="flex max-sm:basis-full">
+          {hasPendingPublish || hasSavedDraft ? (
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded-lg border whitespace-nowrap ${
+                hasPendingPublish
+                  ? "text-[var(--color-warning-bright)] bg-[var(--color-warning-bg)] border-[var(--color-warning-border-strong)]"
+                  : "text-[var(--color-info-bright)] bg-[var(--color-info-bg)] border-[var(--color-info-border)]"
+              }`}
+            >
+              {hasPendingPublish ? "Requires Publish" : "Draft pending"}
+            </span>
+          ) : (
+            <span className="text-xs text-[var(--color-text-muted)] px-2.5 py-1">
+              All changes published
+            </span>
+          )}
+        </div>
 
         {/* Publish */}
         {(hasPendingPublish || hasSavedDraft) && (
@@ -210,7 +212,7 @@ export const TopBar = memo(function TopBar() {
         )}
 
         {/* Divider */}
-        <div className="w-px h-6 bg-white/[0.08] mx-0.5" />
+        <div className="w-px h-6 bg-white/[0.08] mx-0.5 max-sm:hidden" />
 
         {/* Save Draft */}
         <Button
@@ -239,8 +241,13 @@ export const TopBar = memo(function TopBar() {
         )}
 
         {/* Logout */}
-        <Button variant="danger-ghost" size="sm" onClick={() => void logout()}>
-          Logout
+        <Button
+          variant="danger-ghost"
+          size="sm"
+          className="max-lg:hidden"
+          onClick={() => void logout()}
+        >
+          Log out
         </Button>
       </div>
 

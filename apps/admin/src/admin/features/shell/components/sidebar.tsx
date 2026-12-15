@@ -48,6 +48,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
     shaderCount,
     hasPendingPublish,
     isBootstrapping,
+    logout,
   } = useAdminStoreSelector((store) => ({
     view: store.view,
     setView: store.setView,
@@ -57,6 +58,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
     shaderCount: store.selectedShaders.length,
     hasPendingPublish: store.hasPendingPublish,
     isBootstrapping: store.isBusy.bootstrap,
+    logout: store.logout,
   }));
   const serverSwitcher = useServerSwitcherModel({ view });
 
@@ -87,7 +89,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
           <MineRelayLogo size={34} className="relative" />
         </div>
         <div className="grid gap-0.5 min-w-0">
-          <h1 className="m-0 text-sm font-bold bg-gradient-to-br from-white via-white to-emerald-300 text-transparent bg-clip-text leading-tight truncate">
+          <h1 className="m-0 text-sm font-bold text-[var(--color-text-primary)] leading-tight truncate">
             MineRelay
           </h1>
           <span className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-[var(--color-text-muted)] font-medium leading-tight">
@@ -165,7 +167,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
 
       {/* ── Navigation ── */}
       <nav
-        className="grid content-start gap-1 lg:overflow-y-auto pr-1 min-h-0 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:rounded-full"
+        className="grid content-start gap-1 lg:overflow-y-auto pr-1 lg:min-h-0 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:rounded-full"
         aria-label="Sections"
       >
         {NAV_ITEMS.map((item) => {
@@ -303,6 +305,24 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
             )}
           </>
         )}
+
+        {/* The top bar hides log out on small screens; it lives in the drawer there. */}
+        <button
+          type="button"
+          className="lg:hidden flex items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 py-2.5 text-[0.85rem] font-semibold cursor-pointer border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger-soft-text)] hover:text-[var(--color-danger-soft-text-hover)]"
+          onClick={() => {
+            onClose();
+            void logout();
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[18px]"
+          >
+            logout
+          </span>
+          Log out
+        </button>
       </div>
 
       {/* ── Create Server Modal ── */}

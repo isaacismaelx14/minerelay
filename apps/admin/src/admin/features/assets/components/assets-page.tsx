@@ -77,7 +77,7 @@ export function AssetsPage() {
     <div className="flex flex-col gap-8 max-w-7xl mx-auto w-full">
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-3xl font-black tracking-tight m-0">Assets</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight m-0">Assets</h1>
           <p className="text-[var(--color-text-muted)] mt-1 mb-0 text-sm">
             Manage user-side assets. Mods, resourcepacks, and shaderpacks are
             tracked here.

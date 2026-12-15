@@ -159,7 +159,7 @@ export function AdminLoginPage(): ReactElement {
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
 
       {/* ---- login card ---- */}
-      <main className="relative z-10 w-[min(440px,calc(100vw-40px))] rounded-[var(--radius-xl)] bg-[rgba(10,10,14,0.75)] backdrop-blur-xl border border-white/[0.08] p-10 grid gap-7 shadow-[0_32px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)] animate-[slideUp_0.6s_cubic-bezier(0.34,1.56,0.64,1)]">
+      <main className="relative z-10 w-[min(440px,calc(100vw-40px))] rounded-[var(--radius-xl)] bg-[rgba(10,10,14,0.75)] backdrop-blur-xl border border-white/[0.08] p-10 grid gap-7 shadow-[0_32px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)] animate-[slideUp_0.6s_cubic-bezier(0.22,1,0.36,1)]">
         {/* Brand header */}
         <div className="flex flex-col items-center gap-4 pb-6 border-b border-white/[0.06]">
           <div className="relative">
@@ -168,7 +168,7 @@ export function AdminLoginPage(): ReactElement {
           </div>
 
           <div className="text-center">
-            <h1 className="m-0 text-2xl font-extrabold tracking-tight bg-gradient-to-br from-white via-white to-emerald-300 text-transparent bg-clip-text">
+            <h1 className="m-0 text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)]">
               MineRelay
             </h1>
             <p className="m-0 text-[0.8rem] text-[var(--color-text-muted)] mt-1.5 font-medium">

@@ -103,7 +103,7 @@ export const DEFAULT_STATUS: StatusState = {
   mods: { text: "", tone: "idle" },
   publish: { text: "", tone: "idle" },
   fancy: { text: "", tone: "idle" },
-  exaroton: { text: "Optional integration is available.", tone: "idle" },
+  exaroton: { text: "", tone: "idle" },
 };
 
 export const DEFAULT_EXAROTON: ExarotonState = {

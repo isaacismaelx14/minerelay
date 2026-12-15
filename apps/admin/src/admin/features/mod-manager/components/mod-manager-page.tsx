@@ -105,7 +105,7 @@ export function ModManagerPage() {
     <div className="flex flex-col gap-8 max-w-7xl mx-auto w-full">
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-3xl font-black tracking-tight m-0">
+          <h1 className="text-3xl font-extrabold tracking-tight m-0">
             Central Mods Manager
           </h1>
           <p className="text-[var(--color-text-muted)] mt-1 mb-0 text-sm">
@@ -140,8 +140,8 @@ export function ModManagerPage() {
       <StatusMessage status={statuses.mods} />
 
       <section className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold flex items-center gap-2 m-0 bg-transparent text-[var(--color-text-primary)]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-bold flex items-center gap-2 whitespace-nowrap m-0 bg-transparent text-[var(--color-text-primary)]">
             <UiIcon
               className="w-[18px] h-[18px] text-[var(--color-success)]"
               name="check_circle"
@@ -172,7 +172,7 @@ export function ModManagerPage() {
               </button>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer text-[0.85rem] text-[var(--color-text-primary)] font-medium transition-colors hover:text-white border-l border-[var(--color-line)] pl-4">
+            <label className="flex items-center gap-2 whitespace-nowrap cursor-pointer text-[0.85rem] text-[var(--color-text-primary)] font-medium transition-colors hover:text-white border-l border-[var(--color-line)] pl-4">
               <input
                 type="checkbox"
                 className="w-4 h-4 cursor-pointer accent-[var(--color-brand-primary)]"

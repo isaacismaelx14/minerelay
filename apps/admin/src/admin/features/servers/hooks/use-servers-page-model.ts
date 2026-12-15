@@ -39,9 +39,7 @@ export function useServersPageModel() {
       } else if (!payload.connected) {
         store.setStatus(
           "exaroton",
-          payload.configured
-            ? "Optional integration is available."
-            : "Exaroton integration needs backend setup.",
+          payload.configured ? "" : "Exaroton integration needs backend setup.",
           payload.configured ? "idle" : "error",
         );
       } else {
