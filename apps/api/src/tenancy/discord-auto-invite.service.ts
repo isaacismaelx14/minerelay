@@ -1,5 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../db/prisma.service';
+import { DISCORD_GUILDS_JOIN_SCOPE } from '../auth/discord-scopes';
+import { DiscordAccessTokenService } from './discord-access-token.service';
+
+function hasScope(stored: string | null, scope: string): boolean {
+  // Better Auth stores comma-joined scopes; Discord itself uses spaces.
+  return (stored ?? '').split(/[\s,]+/).includes(scope);
+}
 
 export type DiscordAutoInviteOutcome = {
   status: 'success' | 'skipped' | 'failed';
@@ -11,7 +18,10 @@ export type DiscordAutoInviteOutcome = {
 export class DiscordAutoInviteService {
   private readonly logger = new Logger(DiscordAutoInviteService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly discordTokens: DiscordAccessTokenService,
+  ) {}
 
   async tryAutoInvite(input: {
     serverId: string;
@@ -68,13 +78,31 @@ export class DiscordAutoInviteService {
       },
       select: {
         accountId: true,
-        accessToken: true,
+        scope: true,
       },
     });
 
-    if (!discordAccount?.accountId || !discordAccount.accessToken) {
+    if (!discordAccount?.accountId) {
       await this.audit(input, 'skipped', { reason: 'discord_not_linked' });
       return { status: 'skipped', reason: 'discord_not_linked' };
+    }
+
+    // Accounts linked before guilds.join was requested must sign in with Discord again.
+    if (!hasScope(discordAccount.scope, DISCORD_GUILDS_JOIN_SCOPE)) {
+      await this.audit(input, 'skipped', {
+        reason: 'missing_guilds_join_scope',
+      });
+      return { status: 'skipped', reason: 'missing_guilds_join_scope' };
+    }
+
+    const accessToken = await this.discordTokens.getAccessToken(
+      input.targetUserId,
+    );
+    if (!accessToken) {
+      await this.audit(input, 'skipped', {
+        reason: 'discord_token_unavailable',
+      });
+      return { status: 'skipped', reason: 'discord_token_unavailable' };
     }
 
     try {
@@ -86,7 +114,7 @@ export class DiscordAutoInviteService {
             Authorization: `Bot ${botToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ access_token: discordAccount.accessToken }),
+          body: JSON.stringify({ access_token: accessToken }),
         },
       );
 

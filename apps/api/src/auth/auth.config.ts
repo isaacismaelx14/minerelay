@@ -11,6 +11,7 @@ import { organization } from 'better-auth/plugins/organization';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { username } from 'better-auth/plugins/username';
 import { createPrismaClientOptions } from '../db/prisma-client-options';
+import { DISCORD_GUILDS_JOIN_SCOPE } from './discord-scopes';
 import {
   buildPasswordResetEmail,
   buildVerificationEmail,
@@ -245,6 +246,8 @@ export const auth = betterAuth({
     discord: {
       clientId: process.env.DISCORD_CLIENT_ID || '',
       clientSecret: process.env.DISCORD_CLIENT_SECRET || '',
+      // Added to the default identify + email scopes.
+      scope: [DISCORD_GUILDS_JOIN_SCOPE],
     },
   },
   account: {

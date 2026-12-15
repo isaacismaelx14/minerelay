@@ -7,6 +7,7 @@ import { TenancyService } from './tenancy.service';
 import { SystemAdminService } from './system-admin.service';
 import { SystemAdminController } from './system-admin.controller';
 import { DiscordAutoInviteService } from './discord-auto-invite.service';
+import { DiscordAccessTokenService } from './discord-access-token.service';
 import { LauncherSecurityModule } from '../launcher-security/launcher-security.module';
 
 @Module({
@@ -16,7 +17,12 @@ import { LauncherSecurityModule } from '../launcher-security/launcher-security.m
     TenantScopedController,
     SystemAdminController,
   ],
-  providers: [TenancyService, SystemAdminService, DiscordAutoInviteService],
+  providers: [
+    TenancyService,
+    SystemAdminService,
+    DiscordAutoInviteService,
+    DiscordAccessTokenService,
+  ],
   exports: [TenancyService, SystemAdminService],
 })
 export class TenancyModule {}
