@@ -7,6 +7,10 @@ import { AdminLoginPage } from "./login.client";
 
 const API_ORIGIN = "https://api.example.com";
 
+vi.mock("./login-background", () => ({
+  LoginBackground: () => null,
+}));
+
 vi.mock("./http", async () => {
   const actual = await vi.importActual<typeof import("./http")>("./http");
   return {

@@ -11,7 +11,7 @@ import {
   TextInput,
   ui,
 } from "@minerelay/ui";
-import { useAdminStore } from "@/admin/shared/store/admin-store";
+import { useAdminStoreSelector } from "@/admin/shared/store/admin-store";
 import { useServerSwitcherModel } from "../hooks/use-server-switcher-model";
 import { ADMIN_SIDEBAR_ID } from "./shell-ids";
 
@@ -43,18 +43,27 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
     view,
     setView,
     rail,
-    selectedMods,
-    selectedResources,
-    selectedShaders,
+    modCount,
+    resourceCount,
+    shaderCount,
     hasPendingPublish,
-    isBusy,
-  } = useAdminStore();
+    isBootstrapping,
+  } = useAdminStoreSelector((store) => ({
+    view: store.view,
+    setView: store.setView,
+    rail: store.rail,
+    modCount: store.selectedMods.length,
+    resourceCount: store.selectedResources.length,
+    shaderCount: store.selectedShaders.length,
+    hasPendingPublish: store.hasPendingPublish,
+    isBootstrapping: store.isBusy.bootstrap,
+  }));
   const serverSwitcher = useServerSwitcherModel({ view });
 
   const counts: Record<string, number> = {
-    mods: selectedMods.length,
-    resources: selectedResources.length,
-    shaders: selectedShaders.length,
+    mods: modCount,
+    resources: resourceCount,
+    shaders: shaderCount,
   };
 
   return (
@@ -200,7 +209,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
 
       {/* ── Runtime Stats ── */}
       <div className="grid gap-2">
-        {isBusy.bootstrap ? (
+        {isBootstrapping ? (
           <>
             {/* Version skeleton */}
             <div className="bg-black/20 border border-[var(--color-line)] rounded-[var(--radius-md)] p-3 grid gap-2">

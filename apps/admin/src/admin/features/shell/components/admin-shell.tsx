@@ -8,7 +8,7 @@ import {
   type ReactElement,
 } from "react";
 
-import { useAdminStore } from "@/admin/shared/store/admin-store";
+import { useAdminStoreSelector } from "@/admin/shared/store/admin-store";
 import { MineRelayLogo } from "@/admin/shared/ui/minerelay-logo";
 
 import { MainLoadingState } from "./main-loading-state";
@@ -17,7 +17,10 @@ import { ADMIN_SIDEBAR_ID } from "./shell-ids";
 import { TopBar } from "./top-bar";
 
 export function AdminShell({ children }: PropsWithChildren): ReactElement {
-  const { isBusy, view } = useAdminStore();
+  const { isBootstrapping, view } = useAdminStoreSelector((store) => ({
+    isBootstrapping: store.isBusy.bootstrap,
+    view: store.view,
+  }));
   const [isNavOpen, setIsNavOpen] = useState(false);
   const closeNav = useCallback(() => setIsNavOpen(false), []);
 
@@ -71,7 +74,7 @@ export function AdminShell({ children }: PropsWithChildren): ReactElement {
       <main className="flex-1 min-h-0 bg-[var(--color-bg-surface)] px-4 py-5 sm:px-6 lg:border lg:border-[var(--color-line)] lg:rounded-[var(--radius-xl)] lg:backdrop-blur-[var(--blur-glass)] lg:py-8 lg:px-10 h-full overflow-y-auto overflow-x-hidden grid grid-rows-[auto_1fr] content-start gap-6 lg:gap-8 relative [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-[12px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-track]:my-[16px] [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-thumb]:border-[4px] [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:rounded-[10px]">
         <TopBar />
         <section key={view}>
-          {isBusy.bootstrap ? <MainLoadingState view={view} /> : children}
+          {isBootstrapping ? <MainLoadingState view={view} /> : children}
         </section>
       </main>
     </div>

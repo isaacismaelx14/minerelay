@@ -8,7 +8,8 @@ const { useAdminStoreMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/admin/shared/store/admin-store", () => ({
-  useAdminStore: useAdminStoreMock,
+  useAdminStoreSelector: <S,>(selector: (store: unknown) => S): S =>
+    selector(useAdminStoreMock()),
 }));
 
 vi.mock("./sidebar", () => ({

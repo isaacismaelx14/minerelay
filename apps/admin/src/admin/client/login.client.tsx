@@ -13,6 +13,7 @@ import { Button, ui } from "@minerelay/ui";
 import { MineRelayLogo } from "@/admin/shared/ui/minerelay-logo";
 
 import { buildAdminApiUrl, readError } from "./http";
+import { LoginBackground } from "./login-background";
 
 type LoginStatus = {
   text: string;
@@ -25,9 +26,6 @@ function statusClass(tone: LoginStatus["tone"]): string {
   if (tone === "error") return `${base} ${ui.statusError}`;
   return `${base} ${ui.statusIdle}`;
 }
-
-const BG_IMAGES = ["/mcgif-1.gif", "/mcgif-2.gif", "/mcgif-3.gif"];
-const CYCLE_MS = 8000;
 
 function resolvePostLoginPathname(): string {
   if (typeof window === "undefined") {
@@ -49,7 +47,6 @@ export function AdminLoginPage(): ReactElement {
     text: "",
     tone: "idle",
   });
-  const [activeIndex, setActiveIndex] = useState(0);
   const [errorFlash, setErrorFlash] = useState(false);
   const disabled = useMemo(
     () => email.trim().length === 0 || password.trim().length === 0,
@@ -62,15 +59,6 @@ export function AdminLoginPage(): ReactElement {
     const id = setTimeout(() => setErrorFlash(false), 2000);
     return () => clearTimeout(id);
   }, [errorFlash]);
-
-  /* ---- background cycle ---- */
-  useEffect(() => {
-    const id = setInterval(
-      () => setActiveIndex((i) => (i + 1) % BG_IMAGES.length),
-      CYCLE_MS,
-    );
-    return () => clearInterval(id);
-  }, []);
 
   const onSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -162,21 +150,7 @@ export function AdminLoginPage(): ReactElement {
 
   return (
     <div className="fixed inset-0 grid place-items-center overflow-hidden">
-      {/* ---- fullscreen GIF background carousel ---- */}
-      {BG_IMAGES.map((src, i) => (
-        <img
-          key={src}
-          src={src}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover transition-opacity duration-[2000ms] ease-in-out"
-          style={{
-            opacity: activeIndex === i ? 1 : 0,
-            animation:
-              activeIndex === i ? "kenBurns 20s ease-in-out infinite" : "none",
-          }}
-        />
-      ))}
+      <LoginBackground />
 
       {/* dark + blur overlay */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" />
