@@ -21,4 +21,11 @@ describe("desktop workspace styles", () => {
       expect(value).not.toContain("max-[920px]");
     },
   );
+
+  it.each(entries)(
+    "%s does not move static surfaces on hover",
+    (_name, value) => {
+      expect(value).not.toMatch(/hover:-?(translate|scale)/);
+    },
+  );
 });

@@ -95,7 +95,7 @@ export default function App() {
               <p className="text-brand-accent m-0 font-mono text-[0.75rem] font-medium tracking-widest uppercase">
                 First-time setup
               </p>
-              <h1 className="from-brand-primary to-brand-secondary m-0 bg-linear-to-r bg-clip-text text-[clamp(1.8rem,4vw,2.8rem)] leading-[1.1] font-bold tracking-[-0.02em] text-transparent">
+              <h1 className="m-0 text-[clamp(1.8rem,4vw,2.8rem)] leading-[1.1] font-bold tracking-[-0.02em] text-white">
                 {APP_NAME}
               </h1>
               <p className="text-text-secondary m-0 text-[0.9rem] leading-normal">

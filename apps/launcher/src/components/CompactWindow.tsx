@@ -95,9 +95,9 @@ export function CompactWindow({
   const compactCoreClassName = clsx(
     "border-line bg-surface-deep-20 relative flex min-h-0 flex-1 flex-col items-center justify-start gap-3 overflow-hidden rounded-[var(--radius-lg)] border px-4 pt-4 pb-[92px] text-center",
     compactPlaying &&
-      "border-success-border-strong bg-success-bg shadow-[inset_0_0_30px_var(--color-success-shadow-soft)] after:pointer-events-none after:absolute after:inset-0 after:animate-[pulseGlow_3s_infinite] after:bg-[radial-gradient(circle_at_top,var(--color-success-shadow-soft),transparent_72%)] after:content-['']",
+      "border-success-border-strong bg-success-bg shadow-[inset_0_0_30px_var(--color-success-shadow-soft)]",
     isAwaiting &&
-      "border-info-border bg-info-tint shadow-[inset_0_0_30px_var(--color-info-tint)] after:pointer-events-none after:absolute after:inset-0 after:animate-[pulseGlow_1.5s_infinite] after:bg-[radial-gradient(circle_at_top,var(--color-info-tint),transparent_72%)] after:content-['']",
+      "border-info-border bg-info-tint shadow-[inset_0_0_30px_var(--color-info-tint)]",
     compactNeedsConnect && "border-warning-border bg-warning-bg",
   );
 
@@ -161,12 +161,10 @@ export function CompactWindow({
               <span
                 className={clsx(
                   "relative h-2.5 w-2.5 rounded-full",
-                  compactPlaying &&
-                    "bg-success animate-[pulseGlow_2s_infinite] shadow-[0_0_8px_var(--color-success)]",
+                  compactPlaying && "bg-success",
                   isAwaiting &&
-                    "bg-brand-accent animate-[pulseGlow_1.5s_infinite] shadow-[0_0_8px_var(--color-brand-accent-glow)]",
-                  compactNeedsConnect &&
-                    "bg-warning animate-[pulseGlow_3s_infinite] shadow-[0_0_8px_var(--color-warning)]",
+                    "bg-brand-accent motion-safe:animate-[pulseGlow_1.5s_infinite]",
+                  compactNeedsConnect && "bg-warning",
                   !compactPlaying &&
                     !isAwaiting &&
                     !compactNeedsConnect &&

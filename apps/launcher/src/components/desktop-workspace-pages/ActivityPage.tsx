@@ -80,7 +80,7 @@ export function ActivityPage({ core }: { core: DesktopWorkspaceCore }) {
         <Card className={panelCardClass}>
           <h3 className={h3Class}>Schedule</h3>
           <div className={dataListClass}>
-            <div className="border-l-brand-primary bg-surface-soft-hover rounded-md border-l-[3px] p-3">
+            <div className="border-line bg-surface-soft-hover rounded-md border p-3">
               <p
                 className={subtitleClass}
                 style={{ margin: 0, fontSize: "0.8rem" }}

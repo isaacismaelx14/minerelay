@@ -68,19 +68,16 @@ export function DesktopWorkspace({
   };
 
   return (
-    <main className="grid h-screen animate-[fadeIn_0.3s_cubic-bezier(0.34,1.56,0.64,1)] grid-cols-[280px_minmax(0,1fr)] gap-6 overflow-hidden p-6 max-[1280px]:grid-cols-[240px_minmax(0,1fr)] max-[1080px]:grid-cols-[80px_minmax(0,1fr)] max-[1080px]:gap-4.5 max-[1080px]:p-4.5">
+    <main className="grid h-screen animate-[fadeIn_0.3s_cubic-bezier(0.22,1,0.36,1)] grid-cols-[280px_minmax(0,1fr)] gap-6 overflow-hidden p-6 max-[1280px]:grid-cols-[240px_minmax(0,1fr)] max-[1080px]:grid-cols-[80px_minmax(0,1fr)] max-[1080px]:gap-4.5 max-[1080px]:p-4.5">
       <aside className="border-line bg-bg-surface relative grid grid-rows-[auto_1fr_auto] gap-6 overflow-hidden rounded-xl border p-6 shadow-[0_4px_30px_var(--color-surface-deep-10)] backdrop-blur-[16px] before:absolute before:top-0 before:right-0 before:left-0 before:h-px before:bg-[linear-gradient(90deg,transparent,var(--color-line-hover),transparent)] max-[1080px]:items-center max-[1080px]:px-3 max-[1080px]:py-4.5">
         <div className="border-b-line grid gap-1.5 border-b pb-4.5 max-[1080px]:flex max-[1080px]:h-12 max-[1080px]:items-center max-[1080px]:justify-center max-[1080px]:border-none max-[1080px]:p-0">
-          <p className="text-brand-accent font-mono text-xs font-medium tracking-widest uppercase max-[1080px]:hidden">
-            Desktop Sync Console
-          </p>
-          <h1 className="bg-[linear-gradient(135deg,#fff,#a5b4fc)] bg-clip-text text-[1.4rem] font-bold tracking-[-0.02em] text-transparent max-[1080px]:hidden">
+          <h1 className="text-[1.4rem] font-bold tracking-[-0.02em] text-white max-[1080px]:hidden">
             {APP_NAME}
           </h1>
           <p className={`${subtitleClass} max-[1080px]:hidden`}>
             Source: {sourceLabel}
           </p>
-          <span className="hidden bg-[linear-gradient(135deg,var(--color-brand-primary),var(--color-brand-accent))] bg-clip-text text-[1.6rem] font-extrabold text-transparent max-[1080px]:inline">
+          <span className="text-brand-primary hidden text-[1.6rem] font-extrabold max-[1080px]:inline">
             M
           </span>
         </div>
@@ -120,31 +117,26 @@ export function DesktopWorkspace({
       </aside>
 
       <section className="border-line bg-bg-surface [&::-webkit-scrollbar-thumb:hover]:bg-text-muted relative grid h-full grid-rows-[auto_1fr_auto] gap-6 overflow-x-hidden overflow-y-auto rounded-xl border p-8 shadow-[0_4px_30px_var(--color-surface-deep-10)] backdrop-blur-[16px] [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin] before:pointer-events-none before:absolute before:top-0 before:right-0 before:h-75 before:w-75 before:bg-[radial-gradient(circle,var(--color-brand-primary-ring),transparent_70%)] before:opacity-20 before:blur-2xl max-[1280px]:p-6 max-[1080px]:p-4.5 [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-thumb]:rounded-[10px] [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-(--color-line-strong) [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-track]:my-4 [&::-webkit-scrollbar-track]:bg-transparent">
-        <header className="border-b-line flex animate-[slideIn_0.3s_cubic-bezier(0.34,1.56,0.64,1)] items-center justify-between gap-6 border-b pb-6 max-[1080px]:flex-col max-[1080px]:items-stretch">
+        <header className="border-b-line flex animate-[slideIn_0.3s_cubic-bezier(0.22,1,0.36,1)] items-center justify-between gap-6 border-b pb-6 max-[1080px]:flex-col max-[1080px]:items-stretch">
           <div className="flex items-center gap-5">
             <div className="relative">
               {canRenderLogo ? (
                 <img
-                  className="bg-bg-card relative z-10 h-14 w-14 rounded-2xl border border-(--color-line-strong) object-cover shadow-[0_4px_12px_var(--color-surface-deep-30)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 hover:-rotate-2 max-[1080px]:h-10 max-[1080px]:w-10 max-[1080px]:rounded-xl"
+                  className="bg-bg-card relative z-10 h-14 w-14 rounded-2xl border border-(--color-line-strong) object-cover shadow-[0_4px_12px_var(--color-surface-deep-30)] max-[1080px]:h-10 max-[1080px]:w-10 max-[1080px]:rounded-xl"
                   src={catalog?.logoUrl}
                   alt={`${catalog?.serverName ?? SERVER_ID} logo`}
                   onError={() => markLogoAsBroken(catalog?.logoUrl)}
                 />
               ) : (
                 <img
-                  className="bg-bg-card relative z-10 h-14 w-14 rounded-2xl border border-(--color-line-strong) object-cover shadow-[0_4px_12px_var(--color-surface-deep-30)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 hover:-rotate-2 max-[1080px]:h-10 max-[1080px]:w-10 max-[1080px]:rounded-xl"
+                  className="bg-bg-card relative z-10 h-14 w-14 rounded-2xl border border-(--color-line-strong) object-cover shadow-[0_4px_12px_var(--color-surface-deep-30)] max-[1080px]:h-10 max-[1080px]:w-10 max-[1080px]:rounded-xl"
                   src="/minerelay-logo.svg"
                   alt={`${APP_NAME} logo`}
                 />
               )}
-              <div className="bg-brand-primary absolute -inset-1 z-0 rounded-lg opacity-20 blur-md" />
             </div>
             <div className="grid gap-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-brand-accent font-mono text-[0.75rem] font-semibold tracking-[0.15em] uppercase">
-                  MineRelay
-                </span>
-                <span className="bg-text-muted h-1 w-1 rounded-full" />
                 <span
                   className={`inline-flex items-center gap-1.5 text-[0.75rem] font-medium ${
                     launcherStreamStatus === "connected"
@@ -157,9 +149,9 @@ export function DesktopWorkspace({
                   <span
                     className={`inline-block h-1.5 w-1.5 rounded-full ${
                       launcherStreamStatus === "connected"
-                        ? "bg-(--color-success) shadow-[0_0_6px_var(--color-success)]"
+                        ? "bg-(--color-success)"
                         : launcherStreamStatus === "retrying"
-                          ? "bg-warning animate-pulse"
+                          ? "bg-warning motion-safe:animate-pulse"
                           : "bg-text-muted"
                     }`}
                   />
@@ -170,7 +162,7 @@ export function DesktopWorkspace({
                       : "Disconnected"}
                 </span>
               </div>
-              <h2 className="bg-[linear-gradient(to_right,#fff_30%,#a5b4fc)] bg-clip-text text-[1.7rem] leading-[1.2] font-bold tracking-[-0.01em] text-transparent max-[1080px]:text-[1.3rem]">
+              <h2 className="text-[1.7rem] leading-[1.2] font-bold tracking-[-0.01em] text-white max-[1080px]:text-[1.3rem]">
                 {catalog?.serverName ?? `Server ${SERVER_ID}`}
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -186,7 +178,7 @@ export function DesktopWorkspace({
               </div>
               {sessionStatus.phase === "playing" ? (
                 <p className="mt-1 flex items-center gap-1.5 text-[0.85rem] font-medium text-(--color-success)">
-                  <span className="inline-block h-2 w-2 animate-[pulseGlow_2s_infinite] rounded-full bg-(--color-success) shadow-[0_0_8px_var(--color-success)]" />
+                  <span className="inline-block h-2 w-2 rounded-full bg-(--color-success)" />
                   Playing in{" "}
                   {sessionStatus.liveMinecraftDir ?? "Minecraft directory"}
                 </p>

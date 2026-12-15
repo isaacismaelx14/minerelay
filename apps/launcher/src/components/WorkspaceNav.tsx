@@ -46,7 +46,7 @@ const NAV_ITEMS: Array<{ view: NavView; label: string; icon: ReactNode }> = [
 ];
 
 const baseClass =
-  "group relative flex items-center gap-3 overflow-hidden rounded-[12px] border border-transparent bg-transparent px-4 py-3 text-left text-[0.95rem] font-medium text-[var(--color-text-secondary)] transition-all duration-150 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[3px] before:scale-y-0 before:rounded-r-[4px] before:bg-[var(--color-brand-primary)] before:transition-transform before:duration-150 before:[transition-timing-function:cubic-bezier(0.4,0,0.2,1)] hover:translate-x-1 hover:bg-[var(--color-bg-card-hover)] hover:text-white hover:before:scale-y-[0.4] max-[1080px]:h-12 max-[1080px]:w-12 max-[1080px]:justify-center max-[1080px]:p-3";
+  "group relative flex items-center gap-3 overflow-hidden rounded-[12px] border border-transparent bg-transparent px-4 py-3 text-left text-[0.95rem] font-medium text-[var(--color-text-secondary)] transition-all duration-150 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[3px] before:scale-y-0 before:rounded-r-[4px] before:bg-[var(--color-brand-primary)] before:transition-transform before:duration-150 before:[transition-timing-function:cubic-bezier(0.4,0,0.2,1)] hover:bg-[var(--color-bg-card-hover)] hover:text-white hover:before:scale-y-[0.4] max-[1080px]:h-12 max-[1080px]:w-12 max-[1080px]:justify-center max-[1080px]:p-3";
 
 const activeClass =
   "border-line-strong bg-surface-subtle font-semibold text-white before:scale-y-100";
@@ -74,7 +74,7 @@ export function WorkspaceNav({
           >
             <svg
               aria-hidden="true"
-              className="group-hover:text-brand-accent size-4.5 shrink-0 opacity-70 transition-all duration-150 ease-in-out group-hover:scale-110 group-hover:opacity-100 max-[1080px]:h-5.5 max-[1080px]:w-5.5 max-[1080px]:opacity-90"
+              className="group-hover:text-brand-accent size-4.5 shrink-0 opacity-70 transition-all duration-150 ease-in-out group-hover:opacity-100 max-[1080px]:h-5.5 max-[1080px]:w-5.5 max-[1080px]:opacity-90"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
