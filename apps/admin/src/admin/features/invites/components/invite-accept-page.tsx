@@ -46,6 +46,7 @@ export function InviteAcceptPage({ token }: { token: string }) {
                 Invitation accepted. Open the launcher to sync and play.
               </p>
               <Button
+                variant="primary"
                 size="lg"
                 className="w-full"
                 onClick={() => navigate("/launcher/connect")}
@@ -65,6 +66,7 @@ export function InviteAcceptPage({ token }: { token: string }) {
             </div>
           ) : (
             <Button
+              variant="primary"
               size="lg"
               className="w-full"
               onClick={() => void accept()}
