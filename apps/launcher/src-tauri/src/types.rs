@@ -246,6 +246,14 @@ pub struct AppSettings {
   #[serde(default)]
   pub custom_launcher_path: Option<String>,
   #[serde(default)]
+  pub selected_server_id: Option<String>,
+  #[serde(default)]
+  pub selected_server_slug: Option<String>,
+  #[serde(default)]
+  pub selected_server_name: Option<String>,
+  #[serde(default)]
+  pub selected_server_address: Option<String>,
+  #[serde(default)]
   pub api_base_url: Option<String>,
   #[serde(default)]
   pub profile_lock_url: Option<String>,
@@ -266,6 +274,10 @@ impl Default for AppSettings {
     Self {
       selected_launcher_id: None,
       custom_launcher_path: None,
+      selected_server_id: None,
+      selected_server_slug: None,
+      selected_server_name: None,
+      selected_server_address: None,
       api_base_url: None,
       profile_lock_url: None,
       pairing_code: None,

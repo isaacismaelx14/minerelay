@@ -24,6 +24,8 @@ use std::{
     Arc,
   },
 };
+#[cfg(target_os = "macos")]
+use std::process::Command;
 
 #[cfg(target_os = "macos")]
 use objc2::AllocAnyThread;
@@ -69,6 +71,9 @@ pub fn run() {
     .plugin(tauri_plugin_notification::init())
     .plugin(tauri_plugin_updater::Builder::new().build())
     .setup(|app| {
+      #[cfg(all(target_os = "macos", debug_assertions))]
+      register_macos_deep_link_bundle_for_dev();
+
       #[cfg(any(target_os = "windows", target_os = "linux"))]
       app.deep_link()
         .register("minerelay")
@@ -76,15 +81,26 @@ pub fn run() {
 
       let app_state = app.state::<Arc<state::AppState>>().inner().clone();
       let app_handle = app.handle().clone();
+      let app_state_for_events = app_state.clone();
+      let app_handle_for_events = app_handle.clone();
       app.deep_link().on_open_url(move |event| {
         for url in event.urls() {
+          ingest_pairing_link_and_notify(
+            &app_handle_for_events,
+            &app_state_for_events,
+            url.as_str(),
+          );
+        }
+      });
+      if let Ok(Some(current_urls)) = app.deep_link().get_current() {
+        for url in current_urls {
           ingest_pairing_link_and_notify(
             &app_handle,
             &app_state,
             url.as_str(),
           );
         }
-      });
+      }
 
       build_tray(app)?;
 
@@ -120,6 +136,12 @@ pub fn run() {
       commands::instance_get_state,
       commands::instance_check_version_readiness,
       commands::runtime_ensure_fabric,
+      commands::launcher_account_session_get,
+      commands::launcher_account_servers_get,
+      commands::launcher_account_select_server,
+      commands::launcher_account_logout,
+      commands::launcher_account_connect_url_get,
+      commands::launcher_account_open_browser_login,
       commands::launcher_server_controls_get,
       commands::launcher_server_action,
       commands::launcher_server_stream_start,
@@ -162,16 +184,29 @@ fn ingest_pairing_link_and_notify(
   state: &Arc<state::AppState>,
   raw_url: &str,
 ) {
-  let Ok(handled) = crate::launcher_control::ingest_pairing_link(
+  let handled = match crate::launcher_control::ingest_pairing_link(
     state.as_ref(),
     raw_url,
-  ) else {
-    return;
+  ) {
+    Ok(value) => value,
+    Err(error) => {
+      println!(
+        "[deep-link] rejected pairing link: {error} (url={})",
+        raw_url.trim()
+      );
+      return;
+    }
   };
 
   if !handled {
+    println!(
+      "[deep-link] ignored non-pair deep link payload: {}",
+      raw_url.trim()
+    );
     return;
   }
+
+  println!("[deep-link] pairing link applied: {}", raw_url.trim());
 
   let settings = state.settings.lock().clone();
   let _ = app.emit("settings://updated", &settings);
@@ -207,6 +242,26 @@ fn apply_macos_app_icon() {
   unsafe {
     app.setApplicationIconImage(Some(&app_icon));
   }
+}
+
+#[cfg(all(target_os = "macos", debug_assertions))]
+fn register_macos_deep_link_bundle_for_dev() {
+  let Ok(executable_path) = std::env::current_exe() else {
+    return;
+  };
+
+  let app_bundle = executable_path
+    .ancestors()
+    .find(|path| path.extension().is_some_and(|ext| ext == "app"));
+  let Some(app_bundle) = app_bundle else {
+    return;
+  };
+
+  let _ = Command::new(
+    "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+  )
+  .args(["-f", app_bundle.to_string_lossy().as_ref()])
+  .status();
 }
 
 #[cfg(target_os = "macos")]
@@ -303,9 +358,4 @@ fn handle_quit_request(app: &tauri::AppHandle, app_state: Arc<state::AppState>) 
 fn onboarding_required(settings: &AppSettings) -> bool {
   !settings.wizard_completed
     || settings.onboarding_version != Some(REQUIRED_ONBOARDING_VERSION)
-    || settings
-      .api_base_url
-      .as_deref()
-      .map(|value| value.trim().is_empty())
-      .unwrap_or(true)
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { requestJson } from "@/admin/client/http";
+import { getServerSlugForPath } from "@/admin/shared/domain/admin-view";
 import type {
   BootstrapPayload,
   FabricVersionsPayload,
@@ -9,8 +10,10 @@ import type {
 const BOOTSTRAP_CACHE_TTL_MS = 15_000;
 const FABRIC_VERSIONS_CACHE_TTL_MS = 60_000;
 
-let bootstrapCache: { payload: BootstrapPayload; expiresAt: number } | null =
-  null;
+const bootstrapCache = new Map<
+  string,
+  { payload: BootstrapPayload; expiresAt: number }
+>();
 const fabricVersionsCache = new Map<
   string,
   { payload: FabricVersionsPayload; expiresAt: number }
@@ -19,9 +22,11 @@ const fabricVersionsCache = new Map<
 export async function readBootstrapPayload(
   force = false,
 ): Promise<BootstrapPayload> {
+  const cacheScope = getBootstrapCacheScope();
   const now = Date.now();
-  if (!force && bootstrapCache && bootstrapCache.expiresAt > now) {
-    return bootstrapCache.payload;
+  const cached = bootstrapCache.get(cacheScope);
+  if (!force && cached && cached.expiresAt > now) {
+    return cached.payload;
   }
   const payload = await requestJson<BootstrapPayload>(
     "/v1/admin/bootstrap?includeLoaders=true",
@@ -33,10 +38,10 @@ export async function readBootstrapPayload(
       expiresAt: Date.now() + FABRIC_VERSIONS_CACHE_TTL_MS,
     });
   }
-  bootstrapCache = {
+  bootstrapCache.set(cacheScope, {
     payload,
     expiresAt: Date.now() + BOOTSTRAP_CACHE_TTL_MS,
-  };
+  });
 
   return payload;
 }
@@ -59,4 +64,17 @@ export async function readFabricVersionsPayload(
     expiresAt: Date.now() + FABRIC_VERSIONS_CACHE_TTL_MS,
   });
   return payload;
+}
+
+function getBootstrapCacheScope(): string {
+  if (typeof window === "undefined") {
+    return "server";
+  }
+
+  const serverSlug = getServerSlugForPath(window.location.pathname);
+  if (serverSlug) {
+    return `server:${serverSlug}`;
+  }
+
+  return "legacy";
 }

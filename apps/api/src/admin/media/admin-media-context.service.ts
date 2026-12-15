@@ -22,7 +22,7 @@ export class AdminMediaContextService {
     const stamp = Date.now().toString(36);
     const token = randomBytes(6).toString('hex');
     const fileName = `admin-image-${stamp}-${token}${validated.ext}`;
-    const key = this.keyBuilder.buildServerAssetKey('media', fileName);
+    const key = await this.keyBuilder.buildServerAssetKey('media', fileName);
     await this.artifactsStorage.putArtifact({
       key,
       body: file.buffer,
@@ -46,7 +46,7 @@ export class AdminMediaContextService {
     const stamp = Date.now().toString(36);
     const token = randomBytes(6).toString('hex');
     const fileName = `fancymenu-bundle-${stamp}-${token}.zip`;
-    const key = this.keyBuilder.buildServerAssetKey('bundles', fileName);
+    const key = await this.keyBuilder.buildServerAssetKey('bundles', fileName);
     await this.artifactsStorage.putArtifact({
       key,
       body: file.buffer,

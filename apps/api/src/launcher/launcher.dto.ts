@@ -70,3 +70,9 @@ export class LauncherServerActionDto {
   @IsIn(['start', 'stop', 'restart'])
   action!: 'start' | 'stop' | 'restart';
 }
+
+export class LauncherSelectServerDto {
+  @IsString()
+  @Length(2, 80)
+  serverSlug!: string;
+}

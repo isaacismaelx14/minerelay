@@ -50,5 +50,9 @@ export default defineConfig({
   datasource: {
     // Keep generate commands working in environments where DATABASE_URL is not set.
     url: process.env.DATABASE_URL ?? '',
+    shadowDatabaseUrl:
+      process.env.PRISMA_SHADOW_DATABASE_URL ??
+      process.env.SHADOW_DATABASE_URL ??
+      undefined,
   },
 });

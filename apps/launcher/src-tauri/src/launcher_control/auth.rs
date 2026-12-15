@@ -18,33 +18,30 @@ const REQUEST_INPUT: &str = "launcher-request-v1";
 
 // ── API-mode guard ─────────────────────────────────────────────────────────────
 
-pub(super) fn clear_auth(state: &AppState) {
+pub(crate) fn clear_auth(state: &AppState) {
   *state.launcher_auth.lock() = None;
 }
 
-pub(super) fn api_mode_base(state: &AppState) -> Result<Option<String>, String> {
-  let settings = state.settings.lock().clone();
-  if settings.profile_lock_url.is_some() {
-    return Ok(None);
-  }
-
-  let api_base = settings
+pub(crate) fn api_mode_base(state: &AppState) -> Result<String, String> {
+  let api_base = state
+    .config
     .api_base_url
+    .as_ref()
     .map(|value| value.trim().trim_end_matches('/').to_string())
-    .filter(|value| !value.is_empty());
+    .filter(|value| !value.is_empty())
+    .ok_or_else(|| {
+      "Launcher API base URL is not configured in runtime config."
+        .to_string()
+    })?;
 
-  let Some(api_base) = api_base else {
-    return Ok(None);
-  };
-
-  if let Some(reason) = blocked_host_reason(state, &api_base) {
+  if let Some(reason) = blocked_host_reason(state, api_base.as_str()) {
     return Err(reason);
   }
 
-  Ok(Some(api_base))
+  Ok(api_base)
 }
 
-fn blocked_host_reason(state: &AppState, api_base: &str) -> Option<String> {
+pub(crate) fn blocked_host_reason(state: &AppState, api_base: &str) -> Option<String> {
   let allowlist = state.config.server_control_trusted_hosts.as_ref()?;
   let parsed_api = Url::parse(api_base).ok()?;
   let Some(host) = parsed_api.host_str() else {
@@ -82,7 +79,7 @@ fn build_signed_http_request(
   timestamp: i64,
   nonce: String,
   signature: String,
-  body: Option<&Value>,
+  body_str: &str,
 ) -> reqwest::RequestBuilder {
   let mut request = client
     .request(method, url)
@@ -91,14 +88,14 @@ fn build_signed_http_request(
     .header("x-mvl-nonce", nonce)
     .header("x-mvl-signature", signature);
 
-  if let Some(json_body) = body {
-    request = request.json(json_body);
+  if !body_str.is_empty() {
+    request = request.header("content-type", "application/json").body(body_str.to_string());
   }
 
   request
 }
 
-pub(super) async fn signed_request(
+pub(crate) async fn signed_request(
   state: &AppState,
   api_base: &str,
   method: Method,
@@ -107,7 +104,9 @@ pub(super) async fn signed_request(
 ) -> Result<reqwest::Response, String> {
   let url = format!("{api_base}{path}");
   let auth = ensure_auth(state, api_base).await?;
-  let (timestamp, nonce, signature) = sign_request(&auth, &method, path, body.clone())?;
+  let body_str = body.map(|v| serde_json::to_string(&v).unwrap_or_else(|_| "{}".to_string())).unwrap_or_else(|| "".to_string());
+  
+  let (timestamp, nonce, signature) = sign_request(&auth, &method, path, &body_str)?;
 
   let response = build_signed_http_request(
     &state.http,
@@ -117,7 +116,7 @@ pub(super) async fn signed_request(
     timestamp,
     nonce,
     signature,
-    body.as_ref(),
+    &body_str,
   )
   .send()
   .await
@@ -127,7 +126,7 @@ pub(super) async fn signed_request(
     clear_auth(state);
     let refreshed = ensure_auth(state, api_base).await?;
     let (retry_timestamp, retry_nonce, retry_signature) =
-      sign_request(&refreshed, &method, path, body.clone())?;
+      sign_request(&refreshed, &method, path, &body_str)?;
 
     return build_signed_http_request(
       &state.http,
@@ -137,7 +136,7 @@ pub(super) async fn signed_request(
       retry_timestamp,
       retry_nonce,
       retry_signature,
-      body.as_ref(),
+      &body_str,
     )
     .send()
     .await
@@ -215,13 +214,6 @@ async fn ensure_auth(state: &AppState, api_base: &str) -> Result<LauncherAuthSta
   let enroll_challenge = request_challenge(state, api_base).await?;
   let enroll_signature_b64 = sign_challenge_payload(&signing_key, &enroll_challenge);
   let pairing_token = load_pending_pairing_token(state);
-  let pairing_code = state
-    .settings
-    .lock()
-    .pairing_code
-    .clone()
-    .map(|value| value.trim().to_string())
-    .filter(|value| !value.is_empty());
   let install_code = state
     .config
     .launcher_install_code
@@ -236,7 +228,7 @@ async fn ensure_auth(state: &AppState, api_base: &str) -> Result<LauncherAuthSta
     installation_id: installation_id.clone(),
     install_code,
     pairing_token,
-    pairing_code,
+    pairing_code: None,
     device_fingerprint: build_device_fingerprint()?,
     app_version: Some(env!("CARGO_PKG_VERSION").to_string()),
     platform: Some(std::env::consts::OS.to_string()),
@@ -306,7 +298,7 @@ fn sign_request(
   auth: &LauncherAuthState,
   method: &Method,
   path: &str,
-  body: Option<Value>,
+  body_str: &str,
 ) -> Result<(i64, String, String), String> {
   let timestamp = SystemTime::now()
     .duration_since(UNIX_EPOCH)
@@ -316,7 +308,6 @@ fn sign_request(
   let nonce = Uuid::new_v4().to_string();
   let signing_key = SigningKey::from_bytes(&auth.signing_secret);
 
-  let canonical_body = body.unwrap_or_else(|| serde_json::json!({}));
   let payload = serde_json::json!({
     "signatureInput": REQUEST_INPUT,
     "payload": {
@@ -325,11 +316,11 @@ fn sign_request(
       "path": path,
       "timestamp": timestamp,
       "nonce": nonce,
-      "body": canonical_body
+      "body": if body_str.is_empty() { "{}" } else { body_str }
     }
   });
 
-  let message = stable_stringify(payload);
+  let message = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
   let signature: Signature = signing_key.sign(message.as_bytes());
   let signature_b64 = STANDARD.encode(signature.to_bytes());
 
@@ -337,7 +328,7 @@ fn sign_request(
 }
 
 fn sign_challenge_payload(signing_key: &SigningKey, challenge: &ChallengeResponse) -> String {
-  let signed_payload = stable_stringify(serde_json::json!({
+  let signed_payload = serde_json::to_string(&serde_json::json!({
     "signatureInput": AUTH_INPUT,
     "payload": {
       "challengeId": challenge.challenge_id,
@@ -345,7 +336,7 @@ fn sign_challenge_payload(signing_key: &SigningKey, challenge: &ChallengeRespons
       "issuedAt": challenge.issued_at,
       "expiresAt": challenge.expires_at
     }
-  }));
+  })).unwrap_or_else(|_| "{}".to_string());
 
   let signature = signing_key.sign(signed_payload.as_bytes());
   STANDARD.encode(signature.to_bytes())
@@ -361,26 +352,4 @@ async fn request_challenge(state: &AppState, api_base: &str) -> Result<Challenge
     .json::<ChallengeResponse>()
     .await
     .map_err(|error| format!("Invalid launcher challenge payload: {error}"))
-}
-
-// ── JSON canonicalization ──────────────────────────────────────────────────────
-
-fn stable_stringify(value: Value) -> String {
-  serde_json::to_string(&normalize_json(value)).unwrap_or_else(|_| "{}".to_string())
-}
-
-fn normalize_json(value: Value) -> Value {
-  match value {
-    Value::Array(values) => Value::Array(values.into_iter().map(normalize_json).collect()),
-    Value::Object(values) => {
-      let mut entries = values.into_iter().collect::<Vec<(String, Value)>>();
-      entries.sort_by(|left, right| left.0.cmp(&right.0));
-      let mut ordered = serde_json::Map::new();
-      for (key, entry) in entries {
-        ordered.insert(key, normalize_json(entry));
-      }
-      Value::Object(ordered)
-    }
-    other => other,
-  }
 }

@@ -3,6 +3,7 @@ import { AdminExceptionFilter } from './admin-exception.filter';
 import { AdminExceptionMapper } from './admin-exception.mapper';
 import { AdminHttpClientService } from './admin-http-client.service';
 import { AdminInputParserService } from './admin-input-parser.service';
+import { AdminServerScopeService } from './admin-server-scope.service';
 import { RequestOriginService } from './request-origin.service';
 import { SseStreamService } from './sse-stream.service';
 
@@ -14,6 +15,7 @@ import { SseStreamService } from './sse-stream.service';
     AdminExceptionFilter,
     AdminHttpClientService,
     AdminInputParserService,
+    AdminServerScopeService,
   ],
   exports: [
     RequestOriginService,
@@ -22,6 +24,7 @@ import { SseStreamService } from './sse-stream.service';
     AdminExceptionFilter,
     AdminHttpClientService,
     AdminInputParserService,
+    AdminServerScopeService,
   ],
 })
 export class AdminCommonModule {}

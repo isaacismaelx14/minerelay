@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../db/prisma.service';
 import { SigningService } from '../security/signing.service';
@@ -18,14 +22,16 @@ export class ProfileService {
 
   async getDefaultProfile(
     requestOrigin?: string,
+    userId?: string,
   ): Promise<ProfileMetadataResponse> {
     const serverId = this.config.get<string>('SERVER_ID') ?? 'mvl';
-    return this.getProfile(serverId, requestOrigin);
+    return this.getProfile(serverId, requestOrigin, userId);
   }
 
   async getProfile(
     serverId: string,
     requestOrigin?: string,
+    userId?: string,
   ): Promise<ProfileMetadataResponse> {
     const [server, latest] = await Promise.all([
       this.prisma.server.findUnique({
@@ -42,6 +48,8 @@ export class ProfileService {
         `No profile version found for server '${serverId}'`,
       );
     }
+
+    await this.ensureServerSyncAccess(server.id, userId);
 
     const allowedMinecraftVersions = Array.from(
       new Set([...server.allowedMinecraftVersions, latest.minecraftVersion]),
@@ -88,6 +96,66 @@ export class ProfileService {
       signatureInput: signature?.signatureInput,
       signedAt: signature?.signedAt,
     });
+  }
+
+  private async ensureServerSyncAccess(
+    serverId: string,
+    userId?: string,
+  ): Promise<void> {
+    const access = await this.prisma.server.findUnique({
+      where: { id: serverId },
+      select: {
+        id: true,
+        isPublic: true,
+        isArchived: true,
+        ownerUserId: true,
+      },
+    });
+
+    if (!access || access.isArchived) {
+      throw new NotFoundException(`Server '${serverId}' is not available.`);
+    }
+
+    if (access.isPublic) {
+      return;
+    }
+
+    if (!userId) {
+      throw new ForbiddenException(
+        'Private server profile access requires authentication and membership.',
+      );
+    }
+
+    if (access.ownerUserId === userId) {
+      return;
+    }
+
+    const membership = await this.prisma.server.findFirst({
+      where: {
+        id: serverId,
+        OR: [
+          {
+            organization: {
+              members: {
+                some: { userId },
+              },
+            },
+          },
+          {
+            players: {
+              some: { userId },
+            },
+          },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException(
+        'You do not have access to this private server profile.',
+      );
+    }
   }
 
   private extractFancyMenu(value: unknown) {

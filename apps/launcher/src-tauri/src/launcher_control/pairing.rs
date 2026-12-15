@@ -3,7 +3,9 @@ use std::fs;
 use serde::Serialize;
 use url::Url;
 
-use crate::{providers::validate_service_url, settings, state::AppState};
+use crate::{providers::validate_service_url, state::AppState};
+
+use super::auth::blocked_host_reason;
 
 pub const EVENT_PAIRING_LINK_APPLIED: &str = "launcher://pairing-link-applied";
 
@@ -42,24 +44,29 @@ pub fn ingest_pairing_link(state: &AppState, raw_url: &str) -> Result<bool, Stri
 
   if let Some(ref api_base) = api {
     validate_service_url(api_base).map_err(|error| format!("{error}"))?;
+    if let Some(reason) = blocked_host_reason(state, api_base) {
+      return Err(reason);
+    }
+
+    if let Some(configured_api_base) = state.config.api_base_url.as_deref() {
+      let normalized_configured = configured_api_base.trim().trim_end_matches('/');
+      if !normalized_configured.eq_ignore_ascii_case(api_base) {
+        return Err(
+          "Pairing link API origin does not match launcher runtime API origin."
+            .to_string(),
+        );
+      }
+    }
   }
 
   save_pending_pairing_token(state, &token)?;
-
-  if let Some(api_base) = api {
-    let mut settings_state = state.settings.lock();
-    settings_state.api_base_url = Some(api_base);
-    settings::save(&state.config.settings_path(), &settings_state)
-      .map_err(|error| format!("Failed to persist pairing api base: {error}"))?;
-  }
 
   Ok(true)
 }
 
 pub fn pairing_link_applied_event(state: &AppState, raw_url: &str) -> PairingLinkAppliedEvent {
   let api_base_url = state
-    .settings
-    .lock()
+    .config
     .api_base_url
     .clone()
     .map(|value| value.trim().trim_end_matches('/').to_string())
@@ -82,15 +89,12 @@ pub(super) fn load_pending_pairing_token(state: &AppState) -> Option<String> {
 
 pub(super) fn clear_pairing_materials(state: &AppState) -> Result<(), String> {
   let _ = fs::remove_file(pairing_token_path(state));
+  let _ = state;
+  Ok(())
+}
 
-  let mut settings_state = state.settings.lock();
-  if settings_state.pairing_code.is_none() {
-    return Ok(());
-  }
-
-  settings_state.pairing_code = None;
-  settings::save(&state.config.settings_path(), &settings_state)
-    .map_err(|error| format!("Failed to clear pairing code: {error}"))
+pub(crate) fn clear_pending_pairing_token(state: &AppState) -> Result<(), String> {
+  clear_pairing_materials(state)
 }
 
 fn pairing_token_path(state: &AppState) -> std::path::PathBuf {

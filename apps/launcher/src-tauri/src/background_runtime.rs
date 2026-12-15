@@ -72,7 +72,16 @@ fn start_hourly_worker(app: &AppHandle, state: Arc<AppState>) {
         continue;
       }
 
-      let server_id = task_state.config.server_id.clone();
+      let server_id = task_state
+        .settings
+        .lock()
+        .selected_server_id
+        .clone()
+        .filter(|value| !value.trim().is_empty());
+
+      let Some(server_id) = server_id else {
+        continue;
+      };
 
       let updates = crate::sync::check_updates(task_state.as_ref(), &server_id).await;
       let Ok(updates) = updates else {

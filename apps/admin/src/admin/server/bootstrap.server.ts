@@ -27,14 +27,6 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-function hasAdminSessionCookie(cookieHeader: string | null): boolean {
-  if (!cookieHeader) {
-    return false;
-  }
-
-  return /(?:^|;\s*)mvl_admin_(?:access|refresh)=/.test(cookieHeader);
-}
-
 function normalizeApiOrigin(raw: string): string {
   const value = raw.trim();
   if (!value) {
@@ -72,18 +64,33 @@ function isRscTransitionRequest(requestHeaders: Headers): boolean {
   return accept.includes("text/x-component");
 }
 
-function buildSessionCacheKey(cookie: string | null): string {
+function buildSessionCacheKey(
+  cookie: string | null,
+  serverSlug?: string | null,
+): string {
   if (!cookie) {
-    return "anonymous";
+    return serverSlug ? `anonymous:${serverSlug}` : "anonymous";
   }
 
-  return createHash("sha256").update(cookie).digest("base64url");
+  return createHash("sha256")
+    .update(`${cookie}::${serverSlug ?? "legacy"}`)
+    .digest("base64url");
 }
 
-export async function readServerBootstrapResult(): Promise<ServerBootstrapResult> {
+function buildBootstrapPath(serverSlug?: string | null): string {
+  const cleanSlug = serverSlug?.trim();
+  if (!cleanSlug) {
+    return "/v1/admin/bootstrap?includeLoaders=true";
+  }
+
+  return `/v1/s/${encodeURIComponent(cleanSlug)}/admin/bootstrap?includeLoaders=true`;
+}
+
+export async function readServerBootstrapResult(
+  serverSlug?: string | null,
+): Promise<ServerBootstrapResult> {
   const requestHeaders = await headers();
   const cookie = requestHeaders.get("cookie");
-  const hasSessionCookie = hasAdminSessionCookie(cookie);
 
   // During in-app route transitions we keep existing client state and avoid
   // a blocking SSR bootstrap network hop for every navigation.
@@ -95,7 +102,7 @@ export async function readServerBootstrapResult(): Promise<ServerBootstrapResult
     };
   }
 
-  const cacheKey = buildSessionCacheKey(cookie);
+  const cacheKey = buildSessionCacheKey(cookie, serverSlug);
   const cached = bootstrapCache.get(cacheKey);
   const now = Date.now();
 
@@ -110,14 +117,11 @@ export async function readServerBootstrapResult(): Promise<ServerBootstrapResult
   try {
     let response: Response | null = null;
     for (let attempt = 1; attempt <= BOOTSTRAP_MAX_ATTEMPTS; attempt += 1) {
-      response = await fetch(
-        buildAdminApiUrl("/v1/admin/bootstrap?includeLoaders=true"),
-        {
-          method: "GET",
-          headers: cookie ? { cookie } : undefined,
-          cache: "no-store",
-        },
-      );
+      response = await fetch(buildAdminApiUrl(buildBootstrapPath(serverSlug)), {
+        method: "GET",
+        headers: cookie ? { cookie } : undefined,
+        cache: "no-store",
+      });
 
       if (
         !RETRYABLE_STATUS_CODES.has(response.status) ||
@@ -141,7 +145,7 @@ export async function readServerBootstrapResult(): Promise<ServerBootstrapResult
       return {
         payload: null,
         isRscTransition: false,
-        authState: hasSessionCookie ? "unauthorized" : "unknown",
+        authState: "unauthorized",
       };
     }
 

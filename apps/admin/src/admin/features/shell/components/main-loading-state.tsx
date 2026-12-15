@@ -288,6 +288,8 @@ type AdminView =
   | "assets"
   | "fancy"
   | "servers"
+  | "invites"
+  | "system"
   | "launcher";
 
 export const MainLoadingState = memo(function MainLoadingState({
@@ -306,6 +308,8 @@ export const MainLoadingState = memo(function MainLoadingState({
       {view === "assets" && <AssetsSkeleton />}
       {view === "fancy" && <FancyMenuSkeleton />}
       {view === "servers" && <ServersSkeleton />}
+      {view === "invites" && <ServersSkeleton />}
+      {view === "system" && <IdentitySkeleton />}
       {view === "launcher" && <LauncherSkeleton />}
       {!view && <OverviewSkeleton />}
     </div>

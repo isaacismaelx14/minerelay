@@ -2,6 +2,7 @@
 
 export {
   getAdminPathForView,
+  getServerSlugForPath,
   getAdminViewForPath,
   type AdminView,
 } from "@/admin/shared/domain/admin-view";

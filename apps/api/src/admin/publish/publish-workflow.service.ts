@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../db/prisma.service';
 import { SigningService } from '../../security/signing.service';
 import { PublishProfileDto } from '../admin.dto';
+import { AdminServerScopeService } from '../common/admin-server-scope.service';
 import { AdminExarotonContextService } from '../exaroton/admin-exaroton-context.service';
 import { LockPayloadBuilderService } from './lock-payload-builder.service';
 import { ReleaseBumpPolicyService } from './release-bump-policy.service';
@@ -23,6 +24,7 @@ export class PublishWorkflowService {
     private readonly signing: SigningService,
     private readonly lockBuilder: LockPayloadBuilderService,
     private readonly releaseBump: ReleaseBumpPolicyService,
+    private readonly serverScope: AdminServerScopeService,
     private readonly exaroton: AdminExarotonContextService,
   ) {}
 
@@ -32,7 +34,7 @@ export class PublishWorkflowService {
     options?: { onProgress?: (event: PublishProgressEvent) => void },
   ): Promise<PublishProfileResult> {
     const onProgress = options?.onProgress;
-    const serverId = this.getServerId();
+    const serverId = await this.serverScope.resolveServerId();
     const publicBase = this.resolvePublicBaseUrl(requestOrigin);
 
     const published = await this.prisma.$transaction(
@@ -221,9 +223,5 @@ export class PublishWorkflowService {
       return configured.replace(/\/+$/, '');
     }
     return fallbackOrigin;
-  }
-
-  private getServerId() {
-    return this.config.get<string>('SERVER_ID') ?? 'mvl';
   }
 }

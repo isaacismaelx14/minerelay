@@ -155,6 +155,127 @@ export type BootstrapPayload = {
   fabricVersions?: FabricVersionsPayload | null;
 };
 
+export type TenantServerSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  address: string;
+  isArchived: boolean;
+  isPublic: boolean;
+  role:
+    | "owner"
+    | "admin"
+    | "content_manager"
+    | "server_status_controller"
+    | "guest"
+    | null;
+  isPlayer: boolean;
+  playerOnly: boolean;
+  systemReadOnly: boolean;
+};
+
+export type TenantActiveServer = {
+  id: string;
+  slug: string;
+  name: string;
+};
+
+export type TenantActiveServerPayload = {
+  activeServer: TenantActiveServer | null;
+};
+
+export type TenantCreateServerPayload = {
+  id: string;
+  slug: string;
+  name: string;
+  address: string;
+};
+
+export type TenantSwitchServerPayload = {
+  activeServer: TenantActiveServer;
+};
+
+export type ServerInviteType = "username" | "link";
+export type ServerInviteRole =
+  | "owner"
+  | "admin"
+  | "content_manager"
+  | "server_status_controller"
+  | "guest";
+
+export type ServerInviteRecord = {
+  id: string;
+  serverId: string;
+  inviterUserId: string;
+  type: ServerInviteType;
+  status: "pending" | "accepted" | "revoked" | "expired";
+  expiresAt: string;
+  tokenHash?: string | null;
+  targetUsername?: string | null;
+  targetUserId?: string | null;
+  role?: ServerInviteRole | null;
+  addAsPlayer: boolean;
+  playerOnly: boolean;
+  createdAt: string;
+  acceptedAt?: string | null;
+  acceptedByUserId?: string | null;
+  revokedAt?: string | null;
+};
+
+export type CreateServerInvitePayload = {
+  id: string;
+  type: ServerInviteType;
+  role: ServerInviteRole | null;
+  playerOnly: boolean;
+  addAsPlayer: boolean;
+  expiresAt: string;
+  inviteToken: string | null;
+};
+
+export type SystemSettingsPayload = {
+  id: string;
+  defaultServerLimit: number;
+  featureDiscordAutoInviteEnabled: boolean;
+  featurePublicServerJoinEnabled: boolean;
+  inviteLinkTtlHours: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AllowlistEntryPayload = {
+  id: string;
+  emailNormalized: string | null;
+  discordUserId: string | null;
+  createdByUserId: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+};
+
+export type SystemRoleName = "system_owner" | "support_readonly";
+
+export type SystemRoleAssignmentPayload = {
+  id: string;
+  userId: string;
+  role: SystemRoleName;
+  createdByUserId: string | null;
+  createdAt: string;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    username: string | null;
+    displayUsername: string | null;
+  };
+};
+
+export type SystemUserSearchPayload = {
+  id: string;
+  email: string;
+  name: string;
+  username: string | null;
+  displayUsername: string | null;
+};
+
 export type FabricVersionsPayload = {
   minecraftVersion: string;
   loaders: Array<{ version: string; stable: boolean }>;

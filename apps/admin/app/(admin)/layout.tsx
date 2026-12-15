@@ -8,12 +8,18 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({
   children,
-}: Readonly<{ children: ReactNode }>) {
+  params,
+}: Readonly<{
+  children: ReactNode;
+  params?: Promise<{ serverSlug?: string }>;
+}>) {
+  const resolvedParams = params ? await params : undefined;
+  const scopedServerSlug = resolvedParams?.serverSlug;
   const {
     payload: initialBootstrap,
     isRscTransition,
     authState,
-  } = await readServerBootstrapResult();
+  } = await readServerBootstrapResult(scopedServerSlug);
 
   if (!isRscTransition && authState === "unauthorized") {
     redirect("/login");

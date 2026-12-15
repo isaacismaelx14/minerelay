@@ -5,6 +5,7 @@ use serde::Deserialize;
 #[derive(Debug, Clone)]
 pub struct LauncherConfig {
   pub api_base_url: Option<String>,
+  pub admin_web_origin: Option<String>,
   pub profile_lock_url: Option<String>,
   pub profile_signature_public_key: Option<String>,
   pub server_control_trusted_hosts: Option<String>,
@@ -51,6 +52,8 @@ impl ConfigSource {
 struct RuntimeConfigFile {
   #[serde(default, alias = "API_BASE_URL")]
   api_base_url: Option<String>,
+  #[serde(default, alias = "LAUNCHER_ADMIN_WEB_ORIGIN", alias = "ADMIN_WEB_ORIGIN")]
+  admin_web_origin: Option<String>,
   #[serde(default, alias = "PROFILE_LOCK_URL")]
   profile_lock_url: Option<String>,
   #[serde(default, alias = "PROFILE_SIGNATURE_PUBLIC_KEY")]
@@ -84,15 +87,48 @@ impl LauncherConfig {
 
     let mut resolution_report = Vec::new();
 
-    let (api_base_url, api_base_url_source) = read_optional_with_source(
+    let (resolved_api_base_url, api_base_url_source) = read_optional_with_source(
       "API_BASE_URL",
       runtime.api_base_url,
       option_env!("API_BASE_URL"),
     );
+    let (api_base_url, api_base_source) = if let Some(value) = resolved_api_base_url {
+      (Some(value), api_base_url_source)
+    } else if cfg!(debug_assertions) {
+      (
+        Some("http://localhost:3000".to_string()),
+        ConfigSource::HardcodedDefault,
+      )
+    } else {
+      (None, ConfigSource::Unset)
+    };
     resolution_report.push(ConfigResolution {
       key: "API_BASE_URL",
-      source: api_base_url_source,
+      source: api_base_source,
       configured: api_base_url.is_some(),
+      sensitive: false,
+    });
+
+    let (resolved_admin_web_origin, admin_web_origin_source) = read_optional_with_source(
+      "LAUNCHER_ADMIN_WEB_ORIGIN",
+      runtime.admin_web_origin,
+      option_env!("LAUNCHER_ADMIN_WEB_ORIGIN"),
+    );
+    let (admin_web_origin, admin_web_origin_source) =
+      if let Some(value) = resolved_admin_web_origin {
+        (Some(value), admin_web_origin_source)
+      } else if cfg!(debug_assertions) {
+        (
+          Some("http://localhost:3001".to_string()),
+          ConfigSource::HardcodedDefault,
+        )
+      } else {
+        (None, ConfigSource::Unset)
+      };
+    resolution_report.push(ConfigResolution {
+      key: "LAUNCHER_ADMIN_WEB_ORIGIN",
+      source: admin_web_origin_source,
+      configured: admin_web_origin.is_some(),
       sensitive: false,
     });
 
@@ -219,6 +255,7 @@ impl LauncherConfig {
 
     Self {
       api_base_url,
+      admin_web_origin,
       profile_lock_url,
       profile_signature_public_key,
       server_control_trusted_hosts,

@@ -12,7 +12,7 @@ use crate::{
   types::{LauncherServerControlsState, LauncherServerPermissions, LauncherServerStatus},
 };
 
-use super::auth::{api_mode_base, clear_auth, signed_request};
+use super::auth::{api_mode_base, signed_request};
 
 const EVENT_STATUS: &str = "launcher-server://status";
 const EVENT_ERROR: &str = "launcher-server://error";
@@ -35,12 +35,7 @@ struct ActionRequest<'a> {
 // ── Public API ─────────────────────────────────────────────────────────────────
 
 pub async fn fetch_controls_status(state: &AppState) -> Result<LauncherServerControlsState, String> {
-  let Some(api_base) = api_mode_base(state)? else {
-    clear_auth(state);
-    return Ok(disabled_state(
-      "Server control is disabled when Direct Lock URL mode is active.",
-    ));
-  };
+  let api_base = api_mode_base(state)?;
 
   let response = signed_request(state, &api_base, Method::GET, "/v1/launcher/server/status", None).await?;
 
@@ -63,12 +58,7 @@ pub async fn fetch_controls_status(state: &AppState) -> Result<LauncherServerCon
 }
 
 pub async fn perform_action(state: &AppState, action: &str) -> Result<LauncherServerControlsState, String> {
-  let Some(api_base) = api_mode_base(state)? else {
-    clear_auth(state);
-    return Ok(disabled_state(
-      "Server control is disabled when Direct Lock URL mode is active.",
-    ));
-  };
+  let api_base = api_mode_base(state)?;
 
   let body = serde_json::to_value(ActionRequest { action })
     .map_err(|error| format!("Failed to serialize launcher action: {error}"))?;
@@ -108,10 +98,7 @@ pub fn stop_stream(state: &AppState) {
 pub async fn start_stream(app: AppHandle, state: Arc<AppState>) -> Result<(), String> {
   stop_stream(state.as_ref());
 
-  let Some(api_base) = api_mode_base(state.as_ref())? else {
-    clear_auth(state.as_ref());
-    return Ok(());
-  };
+  let api_base = api_mode_base(state.as_ref())?;
 
   let app_handle = app.clone();
   let state_clone = Arc::clone(&state);
@@ -209,21 +196,4 @@ pub async fn start_stream(app: AppHandle, state: Arc<AppState>) -> Result<(), St
 
   *state.launcher_server_stream.lock() = Some(stream_handle);
   Ok(())
-}
-
-// ── Helpers ────────────────────────────────────────────────────────────────────
-
-fn disabled_state(reason: &str) -> LauncherServerControlsState {
-  LauncherServerControlsState {
-    enabled: false,
-    reason: Some(reason.to_string()),
-    permissions: LauncherServerPermissions {
-      can_view_status: false,
-      can_view_online_players: false,
-      can_start_server: false,
-      can_stop_server: false,
-      can_restart_server: false,
-    },
-    selected_server: None,
-  }
 }

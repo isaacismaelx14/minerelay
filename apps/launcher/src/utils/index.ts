@@ -62,7 +62,7 @@ export function onboardingRequired(settings: AppSettings): boolean {
   return (
     !settings.wizardCompleted ||
     settings.onboardingVersion !== ONBOARDING_VERSION ||
-    !settings.apiBaseUrl
+    !settings.selectedServerId
   );
 }
 

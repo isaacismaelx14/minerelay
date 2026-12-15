@@ -6,17 +6,273 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ServerMemberRole {
+  owner
+  admin
+  content_manager
+  server_status_controller
+  guest
+}
+
+enum ServerInvitationType {
+  username
+  link
+}
+
+enum ServerInvitationStatus {
+  pending
+  accepted
+  revoked
+  expired
+}
+
+enum SystemRole {
+  system_owner
+  support_readonly
+}
+
+model User {
+  id               String       @id
+  name             String
+  email            String
+  emailVerified    Boolean      @default(false)
+  image            String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  username         String?
+  displayUsername  String?
+  twoFactorEnabled Boolean?     @default(false)
+  sessions         Session[]
+  accounts         Account[]
+  members          Member[]
+  invitations      Invitation[]
+  twofactors       TwoFactor[]
+  ownedServers     Server[]     @relation("ServerOwner")
+  serverPlayers    ServerPlayer[] @relation("ServerPlayerUser")
+  invitedPlayers   ServerPlayer[] @relation("ServerPlayerInviter")
+  issuedServerInvitations   ServerInvitation[] @relation("ServerInvitationInviter")
+  targetedServerInvitations ServerInvitation[] @relation("ServerInvitationTarget")
+  acceptedServerInvitations ServerInvitation[] @relation("ServerInvitationAcceptor")
+  systemRoles      UserSystemRole[]
+  createdSystemRoles UserSystemRole[] @relation("UserSystemRoleCreator")
+  createdAllowlistEntries AllowlistEntry[] @relation("AllowlistCreatedBy")
+  launcherBindings LauncherInstallationBinding[] @relation("LauncherBindingUser")
+  issuedLauncherBindings LauncherInstallationBinding[] @relation("LauncherBindingIssuer")
+  launcherSessions LauncherSession[]
+  launcherPairingClaimsIssued LauncherPairingClaim[] @relation("PairingClaimIssuer")
+  launcherPairingClaimsTarget LauncherPairingClaim[] @relation("PairingClaimTarget")
+  preferences      UserPreference?
+  auditEvents      AuditEvent[] @relation("AuditActor")
+
+  @@unique([email])
+  @@unique([username])
+  @@map("user")
+}
+
+model Session {
+  id                   String   @id
+  expiresAt            DateTime
+  token                String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  ipAddress            String?
+  userAgent            String?
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganizationId String?
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Organization {
+  id          String       @id
+  name        String
+  slug        String
+  logo        String?
+  createdAt   DateTime
+  metadata    String?
+  members     Member[]
+  invitations Invitation[]
+  server      Server?
+
+  @@unique([slug])
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String       @default("member")
+  createdAt      DateTime
+
+  @@index([organizationId])
+  @@index([userId])
+  @@unique([organizationId, userId])
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String?
+  status         String       @default("pending")
+  expiresAt      DateTime
+  createdAt      DateTime     @default(now())
+  inviterId      String
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("invitation")
+}
+
+model TwoFactor {
+  id          String @id
+  secret      String
+  backupCodes String
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
+}
+
 model Server {
-  id                      String           @id
-  name                    String
-  address                 String
+  id                       String        @id @default(uuid())
+  organizationId           String?       @unique
+  organization             Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  slug                     String?       @unique
+  name                     String
+  address                  String
   allowedMinecraftVersions String[]
-  fancyMenuEnabled        Boolean          @default(false)
-  fancyMenuSettings       Json?
-  profileId               String
-  createdAt               DateTime         @default(now())
-  updatedAt               DateTime         @updatedAt
-  versions                ProfileVersion[]
+  fancyMenuEnabled         Boolean       @default(false)
+  fancyMenuSettings        Json?
+  profileId                String
+  ownerUserId              String?
+  ownerUser                User?         @relation("ServerOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  isPublic                 Boolean       @default(false)
+  isArchived               Boolean       @default(false)
+  archivedAt               DateTime?
+  discordGuildId           String?
+  discordAutoInviteEnabled Boolean       @default(true)
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+  versions                 ProfileVersion[]
+  settings                 ServerSetting?
+  exarotonIntegration      ExarotonIntegration?
+  players                  ServerPlayer[]
+  serverInvitations        ServerInvitation[]
+  launcherBindings         LauncherInstallationBinding[]
+  launcherSessions         LauncherSession[]
+  launcherPairingClaims    LauncherPairingClaim[]
+  preferredByUsers         UserPreference[] @relation("UserPreferenceLastActiveServer")
+  audits                   AuditEvent[]
+
+  @@index([ownerUserId])
+  @@index([isPublic])
+  @@index([isArchived])
+}
+
+model ServerPlayer {
+  id            String   @id @default(uuid())
+  serverId      String
+  userId        String
+  invitedByUserId String?
+  source        String   @default("manual")
+  createdAt     DateTime @default(now())
+
+  server        Server   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  user          User     @relation("ServerPlayerUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedByUser User?    @relation("ServerPlayerInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([serverId, userId])
+  @@index([userId])
+  @@index([invitedByUserId])
+}
+
+model ServerInvitation {
+  id              String                 @id @default(uuid())
+  serverId        String
+  inviterUserId   String
+  type            ServerInvitationType
+  status          ServerInvitationStatus @default(pending)
+  expiresAt       DateTime
+  tokenHash       String?                @unique
+  targetUsername  String?
+  targetUserId    String?
+  role            ServerMemberRole?
+  addAsPlayer     Boolean                @default(false)
+  playerOnly      Boolean                @default(false)
+  createdAt       DateTime               @default(now())
+  acceptedAt      DateTime?
+  acceptedByUserId String?
+  revokedAt       DateTime?
+
+  server          Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  inviterUser     User   @relation("ServerInvitationInviter", fields: [inviterUserId], references: [id], onDelete: Restrict)
+  targetUser      User?  @relation("ServerInvitationTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  acceptedByUser  User?  @relation("ServerInvitationAcceptor", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([serverId])
+  @@index([inviterUserId])
+  @@index([targetUserId])
+  @@index([status])
+  @@index([type])
+}
+
+model ServerSetting {
+  id                         String   @id @default(uuid())
+  serverId                   String   @unique
+  supportedMinecraftVersions String[]
+  supportedPlatforms         String[]
+  releaseMajor               Int      @default(1)
+  releaseMinor               Int      @default(0)
+  releasePatch               Int      @default(0)
+  publishDraft               Json?
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
 }
 
 model ProfileVersion {
@@ -47,30 +303,32 @@ model ProfileVersion {
   @@index([profileId, version])
 }
 
-model AdminCredential {
-  id                 String   @id
-  passwordHash       String
-  passwordCiphertext String
-  passwordIv         String
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+model ExarotonIntegration {
+  id                         String   @id @default(uuid())
+  serverId                   String?  @unique
+  apiKeyCiphertext           String
+  apiKeyIv                   String
+  apiKeyAuthTag              String
+  accountName                String?
+  accountEmail               String?
+  selectedServerId           String?
+  selectedServerName         String?
+  selectedServerAddress      String?
+  modsSyncEnabled            Boolean  @default(true)
+  playerCanViewStatus        Boolean  @default(true)
+  playerCanViewOnlinePlayers Boolean  @default(true)
+  playerCanModifyStatus      Boolean  @default(false)
+  playerCanStartServer       Boolean  @default(false)
+  playerCanStopServer        Boolean  @default(false)
+  playerCanRestartServer     Boolean  @default(false)
+  connectedAt                DateTime?
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  server Server? @relation(fields: [serverId], references: [id], onDelete: Cascade)
 }
 
-model AdminSession {
-  id               String    @id
-  accessTokenHash  String
-  refreshTokenHash String
-  expiresAt        DateTime
-  refreshExpiresAt DateTime
-  revokedAt        DateTime?
-  ip               String?
-  userAgent        String?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
 
-  @@index([expiresAt])
-  @@index([refreshExpiresAt])
-}
 
 model AppSetting {
   id                         String   @id
@@ -84,46 +342,115 @@ model AppSetting {
   updatedAt                  DateTime @updatedAt
 }
 
-model ExarotonIntegration {
-  id                    String   @id
-  apiKeyCiphertext      String
-  apiKeyIv              String
-  apiKeyAuthTag         String
-  accountName           String?
-  accountEmail          String?
-  selectedServerId      String?
-  selectedServerName    String?
-  selectedServerAddress String?
-  modsSyncEnabled       Boolean  @default(true)
-  playerCanViewStatus   Boolean  @default(true)
-  playerCanViewOnlinePlayers Boolean  @default(true)
-  playerCanModifyStatus Boolean  @default(false)
-  playerCanStartServer  Boolean  @default(false)
-  playerCanStopServer   Boolean  @default(false)
-  playerCanRestartServer Boolean @default(false)
-  connectedAt           DateTime?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+model SystemSetting {
+  id                              String   @id
+  defaultServerLimit              Int      @default(5)
+  featureDiscordAutoInviteEnabled Boolean  @default(true)
+  featurePublicServerJoinEnabled  Boolean  @default(false)
+  inviteLinkTtlHours              Int      @default(168)
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+}
+
+model AllowlistEntry {
+  id             String   @id @default(uuid())
+  emailNormalized String?
+  discordUserId  String?
+  createdByUserId String?
+  createdAt      DateTime @default(now())
+  revokedAt      DateTime?
+
+  createdByUser User? @relation("AllowlistCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([emailNormalized])
+  @@unique([discordUserId])
+  @@index([createdByUserId])
+}
+
+model UserSystemRole {
+  id             String     @id @default(uuid())
+  userId         String
+  role           SystemRole
+  createdByUserId String?
+  createdAt      DateTime   @default(now())
+
+  user          User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdByUser User? @relation("UserSystemRoleCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, role])
+  @@index([createdByUserId])
+}
+
+model UserPreference {
+  userId            String   @id
+  lastActiveServerId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastActiveServer Server? @relation("UserPreferenceLastActiveServer", fields: [lastActiveServerId], references: [id], onDelete: SetNull)
+
+  @@index([lastActiveServerId])
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid())
+  serverId    String?
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  details     Json?
+  createdAt   DateTime @default(now())
+
+  server    Server? @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  actorUser User?   @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([serverId])
+  @@index([actorUserId])
+  @@index([action])
+  @@index([createdAt])
 }
 
 model LauncherTrustedDevice {
-  id            String   @id
-  installationId String  @unique
-  publicKeyHash String
-  publicKeyBase64 String
+  id                    String   @id
+  installationId        String   @unique
+  publicKeyHash         String
+  publicKeyBase64       String
   deviceFingerprintHash String
-  appVersion    String?
-  platform      String?
-  lastSeenAt    DateTime?
-  trustedAt     DateTime @default(now())
-  rotatedAt     DateTime?
-  revokedAt     DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  appVersion            String?
+  platform              String?
+  lastSeenAt            DateTime?
+  trustedAt             DateTime @default(now())
+  rotatedAt             DateTime?
+  revokedAt             DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  binding LauncherInstallationBinding?
 
   @@index([revokedAt])
   @@index([publicKeyHash])
   @@index([deviceFingerprintHash])
+}
+
+model LauncherInstallationBinding {
+  id             String   @id @default(uuid())
+  installationId String   @unique
+  userId         String
+  serverId       String
+  issuedByUserId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  trustedDevice LauncherTrustedDevice @relation(fields: [installationId], references: [installationId], onDelete: Cascade)
+  user         User   @relation("LauncherBindingUser", fields: [userId], references: [id], onDelete: Cascade)
+  server       Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  issuedByUser User?  @relation("LauncherBindingIssuer", fields: [issuedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([serverId])
+  @@index([issuedByUserId])
 }
 
 model LauncherPairingClaim {
@@ -135,12 +462,22 @@ model LauncherPairingClaim {
   revokedAt                 DateTime?
   issuedAt                  DateTime @default(now())
   issuedBy                  String?
+  issuedByUserId            String?
+  targetUserId              String?
+  serverId                  String?
   consumedByInstallationId  String?
   consumedByDeviceHash      String?
+
+  issuedByUser User?   @relation("PairingClaimIssuer", fields: [issuedByUserId], references: [id], onDelete: SetNull)
+  targetUser   User?   @relation("PairingClaimTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  server       Server? @relation(fields: [serverId], references: [id], onDelete: SetNull)
 
   @@index([expiresAt])
   @@index([revokedAt])
   @@index([consumedAt])
+  @@index([issuedByUserId])
+  @@index([targetUserId])
+  @@index([serverId])
 }
 
 model LauncherChallenge {
@@ -161,16 +498,22 @@ model LauncherSession {
   installationId  String
   publicKeyBase64 String
   userAgentHash   String
+  userId          String?
+  serverId        String?
   expiresAt       DateTime
   revokedAt       DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  server Server? @relation(fields: [serverId], references: [id], onDelete: SetNull)
   nonces LauncherSessionNonce[]
 
   @@index([expiresAt])
   @@index([revokedAt])
   @@index([installationId])
+  @@index([userId])
+  @@index([serverId])
 }
 
 model LauncherSessionNonce {

@@ -1,13 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AdminServerScopeService } from '../common/admin-server-scope.service';
 
 @Injectable()
 export class AdminArtifactKeyService {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly serverScope: AdminServerScopeService,
+  ) {}
 
-  buildServerAssetKey(kind: 'media' | 'bundles', fileName: string): string {
+  async buildServerAssetKey(
+    kind: 'media' | 'bundles',
+    fileName: string,
+  ): Promise<string> {
     const rootPrefix = this.getAssetsRootPrefix();
-    const serverFolder = this.getServerId().replace(/[^a-zA-Z0-9._-]+/g, '-');
+    const serverId = await this.serverScope.resolveServerId();
+    const serverFolder = serverId.replace(/[^a-zA-Z0-9._-]+/g, '-');
     const safeServerFolder = serverFolder || 'mvl';
     const safeFileName = fileName.replace(/[\\/]+/g, '-');
     return `${rootPrefix}/${safeServerFolder}/${kind}/${safeFileName}`;
@@ -37,9 +45,5 @@ export class AdminArtifactKeyService {
     }
 
     return normalizedPrefix;
-  }
-
-  private getServerId() {
-    return this.config.get<string>('SERVER_ID') ?? 'mvl';
   }
 }

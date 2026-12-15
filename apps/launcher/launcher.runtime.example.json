@@ -1,5 +1,6 @@
 {
   "apiBaseUrl": "https://api.example.com",
+  "adminWebOrigin": "https://admin.example.com",
   "profileLockUrl": "https://api.example.com/v1/locks/mvl-main/2",
   "profileSignaturePublicKey": "base64-public-key",
   "serverControlTrustedHosts": "api.example.com",
