@@ -453,14 +453,6 @@ Generic list primitive with `leading`, `meta`, and `trailing` slots.
 />
 ```
 
-### StatCard
-
-```tsx
-<StatCard label="Active" value={12} icon="rocket_launch" tone="emerald" />
-```
-
-**Tones:** `emerald` | `red` | `amber` | `indigo`
-
 ### InfoPanel / InfoRow
 
 ```tsx

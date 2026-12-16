@@ -39,16 +39,16 @@ export function InfoPanel({
               iconClassName,
             )}
           >
-            <span className="material-symbols-outlined text-lg">{icon}</span>
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-lg"
+            >
+              {icon}
+            </span>
           </div>
-          <div className="min-w-0">
-            <h3 className="m-0 truncate text-base font-semibold text-white">
-              {title}
-            </h3>
-            <p className="m-0 mt-1 text-xs font-medium uppercase tracking-[0.14em] text-text-muted">
-              Shared system panel
-            </p>
-          </div>
+          <h3 className="m-0 min-w-0 truncate text-base font-semibold text-white">
+            {title}
+          </h3>
         </div>
         {actionLabel && onAction ? (
           <Button variant="outline" size="xs" onClick={onAction}>

@@ -29,10 +29,10 @@ const ExarotonWidget = memo(function ExarotonWidget() {
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${
             statusTone === "ok"
-              ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"
+              ? "bg-[var(--color-success-bright)] shadow-[0_0_6px_var(--color-success-glow)]"
               : statusTone === "error"
-                ? "bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.5)]"
-                : "bg-gray-500"
+                ? "bg-[var(--color-danger-bright)] shadow-[0_0_6px_var(--color-danger-border-emphasis)]"
+                : "bg-[var(--color-text-muted)]"
           }`}
         />
         <span className="text-sm font-semibold text-white">{server.name}</span>
@@ -50,6 +50,7 @@ const ExarotonWidget = memo(function ExarotonWidget() {
           className="w-7 h-7 rounded-lg grid place-items-center cursor-pointer transition-all bg-transparent text-[var(--color-text-muted)] hover:not-disabled:bg-white/[0.08] hover:not-disabled:text-white disabled:opacity-30 disabled:cursor-not-allowed border-none"
           type="button"
           title="Start Server"
+          aria-label="Start Server"
           disabled={exaroton.busy || disableStartByStatus}
           onClick={() => void exarotonAction("start")}
         >
@@ -69,6 +70,7 @@ const ExarotonWidget = memo(function ExarotonWidget() {
           className="w-7 h-7 rounded-lg grid place-items-center cursor-pointer transition-all bg-transparent text-[var(--color-text-muted)] hover:not-disabled:bg-white/[0.08] hover:not-disabled:text-white disabled:opacity-30 disabled:cursor-not-allowed border-none"
           type="button"
           title="Restart Server"
+          aria-label="Restart Server"
           disabled={exaroton.busy || disableRestartByStatus}
           onClick={() => void exarotonAction("restart")}
         >
@@ -89,6 +91,7 @@ const ExarotonWidget = memo(function ExarotonWidget() {
           className="w-7 h-7 rounded-lg grid place-items-center cursor-pointer transition-all bg-transparent text-[var(--color-text-muted)] hover:not-disabled:bg-white/[0.08] hover:not-disabled:text-white disabled:opacity-30 disabled:cursor-not-allowed border-none"
           type="button"
           title="Stop Server"
+          aria-label="Stop Server"
           disabled={exaroton.busy || disableStopByStatus}
           onClick={() => void exarotonAction("stop")}
         >
@@ -172,23 +175,25 @@ export const TopBar = memo(function TopBar() {
       </div>
 
       {/* Right side: status + actions */}
-      <div className="flex items-center gap-2.5 flex-wrap">
-        {/* Status badge */}
-        {hasPendingPublish || hasSavedDraft ? (
-          <span
-            className={`text-xs font-semibold px-2.5 py-1 rounded-lg border whitespace-nowrap ${
-              hasPendingPublish
-                ? "text-orange-400 bg-orange-500/10 border-orange-500/20"
-                : "text-yellow-400 bg-yellow-500/10 border-yellow-500/20"
-            }`}
-          >
-            {hasPendingPublish ? "Requires Publish" : "Draft pending"}
-          </span>
-        ) : (
-          <span className="text-xs text-[var(--color-text-muted)] px-2.5 py-1">
-            All changes published
-          </span>
-        )}
+      <div className="flex w-full flex-wrap items-center justify-end gap-2.5 sm:w-auto">
+        {/* Status badge: own row on phones so the actions stay together */}
+        <div className="flex max-sm:basis-full">
+          {hasPendingPublish || hasSavedDraft ? (
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded-lg border whitespace-nowrap ${
+                hasPendingPublish
+                  ? "text-[var(--color-warning-bright)] bg-[var(--color-warning-bg)] border-[var(--color-warning-border-strong)]"
+                  : "text-[var(--color-info-bright)] bg-[var(--color-info-bg)] border-[var(--color-info-border)]"
+              }`}
+            >
+              {hasPendingPublish ? "Requires Publish" : "Draft pending"}
+            </span>
+          ) : (
+            <span className="text-xs text-[var(--color-text-muted)] px-2.5 py-1">
+              All changes published
+            </span>
+          )}
+        </div>
 
         {/* Publish */}
         {(hasPendingPublish || hasSavedDraft) && (
@@ -207,7 +212,7 @@ export const TopBar = memo(function TopBar() {
         )}
 
         {/* Divider */}
-        <div className="w-px h-6 bg-white/[0.08] mx-0.5" />
+        <div className="w-px h-6 bg-white/[0.08] mx-0.5 max-sm:hidden" />
 
         {/* Save Draft */}
         <Button
@@ -236,8 +241,13 @@ export const TopBar = memo(function TopBar() {
         )}
 
         {/* Logout */}
-        <Button variant="danger-ghost" size="sm" onClick={() => void logout()}>
-          Logout
+        <Button
+          variant="danger-ghost"
+          size="sm"
+          className="max-lg:hidden"
+          onClick={() => void logout()}
+        >
+          Log out
         </Button>
       </div>
 
@@ -249,7 +259,7 @@ export const TopBar = memo(function TopBar() {
             onClose={() => setShowDiscardConfirm(false)}
           />
           <div className="p-5 overflow-y-auto">
-            <p className="border border-amber-500/30 bg-amber-500/10 text-amber-400 p-4 rounded-xl text-sm leading-relaxed m-0">
+            <p className="border border-[var(--color-warning-border-strong)] bg-[var(--color-warning-bg)] text-[var(--color-warning-bright)] p-4 rounded-xl text-sm leading-relaxed m-0">
               All unsaved changes will be lost. The profile will be reloaded
               from the last published state.
             </p>
@@ -265,7 +275,7 @@ export const TopBar = memo(function TopBar() {
             <Button
               variant="warn"
               size="md"
-              className="!bg-amber-500 !text-black !border-transparent hover:not-disabled:!bg-amber-400 shadow-lg shadow-amber-500/20"
+              className="!bg-[var(--color-warning)] !text-black !border-transparent hover:not-disabled:!bg-[var(--color-warning-bright)] shadow-lg shadow-[color:var(--color-warning-shadow-soft)]"
               onClick={() => {
                 void discardDraft().then(() => {
                   const s = statuses.draft;

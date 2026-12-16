@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,8 @@ import {
   type SetStateAction,
 } from "react";
 import { useRouter } from "next/navigation";
+
+import { createStoreApi, useStoreSelector, type StoreApi } from "./store-api";
 
 import {
   authFetch,
@@ -77,7 +80,7 @@ type BusyState = {
   install: boolean;
 };
 
-type AdminStoreValue = {
+export type AdminStoreValue = {
   view: AdminView;
   setView: (view: AdminView) => void;
   form: FormState;
@@ -181,6 +184,11 @@ type AdminStoreValue = {
 };
 
 const AdminStoreContext = createContext<AdminStoreValue | null>(null);
+// Stable handle for selector subscribers; its identity never changes, so
+// consuming it does not re-render on every store update.
+const AdminStoreApiContext = createContext<StoreApi<AdminStoreValue> | null>(
+  null,
+);
 
 function normalizeCoreModPolicy(
   value: Partial<CoreModPolicy> | null | undefined,
@@ -1177,10 +1185,17 @@ export function AdminStoreProvider({
     ],
   );
 
+  const [storeApi] = useState(() => createStoreApi(value));
+  useLayoutEffect(() => {
+    storeApi.publish(value);
+  }, [storeApi, value]);
+
   return (
-    <AdminStoreContext.Provider value={value}>
-      {children}
-    </AdminStoreContext.Provider>
+    <AdminStoreApiContext.Provider value={storeApi}>
+      <AdminStoreContext.Provider value={value}>
+        {children}
+      </AdminStoreContext.Provider>
+    </AdminStoreApiContext.Provider>
   );
 }
 
@@ -1190,4 +1205,27 @@ export function useAdminStore(): AdminStoreValue {
     throw new Error("useAdminStore must be used inside AdminStoreProvider");
   }
   return context;
+}
+
+function useAdminStoreApi(): StoreApi<AdminStoreValue> {
+  const api = useContext(AdminStoreApiContext);
+  if (!api) {
+    throw new Error("Admin store hooks must be used inside AdminStoreProvider");
+  }
+  return api;
+}
+
+/**
+ * Prefer this over useAdminStore in always-mounted UI (shell, sidebar, top
+ * bar): it re-renders only when the selected slice changes.
+ */
+export function useAdminStoreSelector<S>(
+  selector: (store: AdminStoreValue) => S,
+): S {
+  return useStoreSelector(useAdminStoreApi(), selector);
+}
+
+/** Reads the latest store value inside event handlers without subscribing. */
+export function useAdminStoreGetter(): () => AdminStoreValue {
+  return useAdminStoreApi().getSnapshot;
 }

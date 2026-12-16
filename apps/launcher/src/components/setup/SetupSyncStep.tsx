@@ -100,6 +100,7 @@ export function SetupSyncStep({ core }: SetupStepProps) {
       {wizardSyncing ? (
         <div className="grid gap-2">
           <ProgressBar
+            label="Sync progress"
             value={progressPercent}
             indeterminate={syncHasUnknownTotal}
             ariaValueText={

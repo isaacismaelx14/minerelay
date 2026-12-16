@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getVersion as getAppVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { SyncPlan } from "@minerelay/shared";
 
@@ -68,6 +68,7 @@ import {
   ONBOARDING_VERSION,
   formatLauncherUpdateCommandError,
 } from "../utils";
+import { createListenerScope } from "../utils/listenerScope";
 
 function resolvePreferredLauncherId(
   detected: LauncherCandidate[],
@@ -200,6 +201,7 @@ export function useAppCore() {
   const installingLauncherUpdateRef = useRef(false);
   const isPlayingRef = useRef(false);
   const toastCounterRef = useRef(0);
+  const toastTimersRef = useRef(new Set<number>());
   const launcherStreamRetryCountRef = useRef(0);
   const launcherStreamRetryTimerRef = useRef<number | null>(null);
   const launcherStreamRetryCountdownRef = useRef<number | null>(null);
@@ -357,9 +359,19 @@ export function useAppCore() {
     const id = toastCounterRef.current + 1;
     toastCounterRef.current = id;
     setToasts((current) => [...current, { id, tone, text }]);
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
+      toastTimersRef.current.delete(timer);
       setToasts((current) => current.filter((entry) => entry.id !== id));
     }, 3600);
+    toastTimersRef.current.add(timer);
+  }, []);
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
   }, []);
 
   useEffect(() => {
@@ -1226,68 +1238,70 @@ export function useAppCore() {
   }, [bootstrap]);
 
   useEffect(() => {
-    const listeners: UnlistenFn[] = [];
-
-    const setup = async () => {
-      listeners.push(
-        await listen<SyncProgressEvent>("sync://progress", (event) => {
-          setSync(event.payload);
-        }),
-        await listen<{ message: string; actionHint?: string }>(
-          "sync://error",
-          (event) => {
-            setError(event.payload.message);
-            setHint(event.payload.actionHint ?? null);
-            setScreen("ready");
-          },
-        ),
-        await listen<GameSessionStatus>("session://status", (event) => {
-          setSessionStatus(event.payload);
-        }),
-        await listen<AppSettings>("settings://updated", (event) => {
-          setSettings(event.payload);
-          if (event.payload.selectedServerId?.trim()) {
-            void refreshDashboardState();
-            void refreshVersionReadiness().catch((cause) => {
-              const message =
-                cause instanceof Error ? cause.message : String(cause);
-              setVersionReadiness(fallbackVersionReadiness(message));
-              setError(message);
-            });
-          } else {
-            setCatalog(null);
-            setPlan(null);
-            setVersionReadiness(null);
+    const scope = createListenerScope();
+    scope.add(
+      listen<SyncProgressEvent>("sync://progress", (event) => {
+        setSync(event.payload);
+      }),
+    );
+    scope.add(
+      listen<{ message: string; actionHint?: string }>(
+        "sync://error",
+        (event) => {
+          setError(event.payload.message);
+          setHint(event.payload.actionHint ?? null);
+          setScreen("ready");
+        },
+      ),
+    );
+    scope.add(
+      listen<GameSessionStatus>("session://status", (event) => {
+        setSessionStatus(event.payload);
+      }),
+    );
+    scope.add(
+      listen<AppSettings>("settings://updated", (event) => {
+        setSettings(event.payload);
+        if (event.payload.selectedServerId?.trim()) {
+          void refreshDashboardState();
+          void refreshVersionReadiness().catch((cause) => {
+            const message =
+              cause instanceof Error ? cause.message : String(cause);
+            setVersionReadiness(fallbackVersionReadiness(message));
+            setError(message);
+          });
+        } else {
+          setCatalog(null);
+          setPlan(null);
+          setVersionReadiness(null);
+        }
+      }),
+    );
+    scope.add(
+      listen<LauncherServerStatus>("launcher-server://status", (event) => {
+        launcherPermissionRemovedNotifiedRef.current = false;
+        resetLauncherStreamConnectionState();
+        setLauncherServerControls((current) => {
+          if (!current) {
+            return current;
           }
-        }),
-        await listen<LauncherServerStatus>(
-          "launcher-server://status",
-          (event) => {
-            launcherPermissionRemovedNotifiedRef.current = false;
-            resetLauncherStreamConnectionState();
-            setLauncherServerControls((current) => {
-              if (!current) {
-                return current;
-              }
-              return {
-                ...current,
-                enabled: true,
-                reason: null,
-                selectedServer: event.payload,
-              };
-            });
-          },
-        ),
-        await listen<string>("launcher-server://error", (event) => {
-          handleLauncherStreamDisconnected(event.payload);
-        }),
-      );
-    };
-
-    void setup();
+          return {
+            ...current,
+            enabled: true,
+            reason: null,
+            selectedServer: event.payload,
+          };
+        });
+      }),
+    );
+    scope.add(
+      listen<string>("launcher-server://error", (event) => {
+        handleLauncherStreamDisconnected(event.payload);
+      }),
+    );
 
     return () => {
-      listeners.forEach((off) => off());
+      scope.dispose();
       clearLauncherStreamRetryTimers();
     };
   }, [
@@ -1351,7 +1365,7 @@ export function useAppCore() {
 
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest(".app-context-menu")) {
+      if (target?.closest("[data-app-context-menu]")) {
         return;
       }
       setContextMenu(null);
@@ -1426,10 +1440,10 @@ export function useAppCore() {
   }, []);
 
   useEffect(() => {
-    let unlistenCloseRequested: UnlistenFn | undefined;
+    const scope = createListenerScope();
 
-    void currentWindow
-      .onCloseRequested((event) => {
+    scope.add(
+      currentWindow.onCloseRequested((event) => {
         if (isSetupWindow && !wizardActive) {
           event.preventDefault();
           void invoke("app_return_to_main_window");
@@ -1438,28 +1452,22 @@ export function useAppCore() {
 
         event.preventDefault();
         void requestSystemCloseModal();
-      })
-      .then((off) => {
-        unlistenCloseRequested = off;
-      });
+      }),
+    );
 
-    return () => {
-      unlistenCloseRequested?.();
-    };
+    return () => scope.dispose();
   }, [currentWindow, isSetupWindow, requestSystemCloseModal, wizardActive]);
 
   useEffect(() => {
-    let unlistenQuitRequested: UnlistenFn | undefined;
+    const scope = createListenerScope();
 
-    void listen("app://quit-requested", () => {
-      showCloseModal(isPlayingRef.current ? "playing" : "normal");
-    }).then((off) => {
-      unlistenQuitRequested = off;
-    });
+    scope.add(
+      listen("app://quit-requested", () => {
+        showCloseModal(isPlayingRef.current ? "playing" : "normal");
+      }),
+    );
 
-    return () => {
-      unlistenQuitRequested?.();
-    };
+    return () => scope.dispose();
   }, [showCloseModal]);
 
   useEffect(() => {
@@ -1529,31 +1537,29 @@ export function useAppCore() {
   );
 
   useEffect(() => {
-    let stopPairingListener: UnlistenFn | undefined;
+    const scope = createListenerScope();
 
-    void listen<PairingLinkAppliedEvent>(
-      "launcher://pairing-link-applied",
-      (_event) => {
-        void refreshLauncherAccountSession().then((session) => {
-          if (!session?.authenticated) {
-            return;
-          }
+    scope.add(
+      listen<PairingLinkAppliedEvent>(
+        "launcher://pairing-link-applied",
+        (_event) => {
+          void refreshLauncherAccountSession().then((session) => {
+            if (!session?.authenticated) {
+              return;
+            }
 
-          setWaitingForLauncherPairLink(false);
-          void refreshLauncherAccountServers();
-          if (isSetupWindow && wizardActive && wizardStep === "source") {
-            setHint("Pairing link received. Continuing setup automatically.");
-            void beginWizardPathsStep(session);
-          }
-        });
-      },
-    ).then((off) => {
-      stopPairingListener = off;
-    });
+            setWaitingForLauncherPairLink(false);
+            void refreshLauncherAccountServers();
+            if (isSetupWindow && wizardActive && wizardStep === "source") {
+              setHint("Pairing link received. Continuing setup automatically.");
+              void beginWizardPathsStep(session);
+            }
+          });
+        },
+      ),
+    );
 
-    return () => {
-      stopPairingListener?.();
-    };
+    return () => scope.dispose();
   }, [
     beginWizardPathsStep,
     isSetupWindow,

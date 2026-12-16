@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useAssetsPageModel } from "../hooks/use-assets-page-model";
 import { AssetRegion, ModsRegion } from "./assets-regions";
 import { PopularAssetModal } from "./popular-asset-modal";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 function makeDraftKeySet(
   baseline: Array<{ projectId?: string; sha256: string }>,
@@ -77,7 +77,7 @@ export function AssetsPage() {
     <div className="flex flex-col gap-8 max-w-7xl mx-auto w-full">
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-3xl font-black tracking-tight m-0">Assets</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight m-0">Assets</h1>
           <p className="text-[var(--color-text-muted)] mt-1 mb-0 text-sm">
             Manage user-side assets. Mods, resourcepacks, and shaderpacks are
             tracked here.
@@ -85,9 +85,7 @@ export function AssetsPage() {
         </div>
       </div>
 
-      {status.text ? (
-        <div className={statusClass(status.tone)}>{status.text}</div>
-      ) : null}
+      {status.text ? <StatusMessage status={status} /> : null}
 
       <div className="flex flex-col gap-8">
         <ModsRegion

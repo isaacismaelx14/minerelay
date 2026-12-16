@@ -1,33 +1,25 @@
 import { Alert, Button, Card, Details } from "@minerelay/ui";
+import { DraftTextInput } from "../DraftTextInput";
 import { useState } from "react";
-import type { DesktopWorkspaceCore, DesktopWorkspacePageStyles } from "./types";
+import type { DesktopWorkspaceCore } from "./types";
+import {
+  blockClass,
+  paneHeadClass,
+  subtitleClass,
+  paneGridClass,
+  panelCardClass,
+  h3Class,
+  dataListClass,
+  dataItemClass,
+  dataLabelClass,
+  dataValueClass,
+  actionsRowClass,
+  inputBaseClass,
+  selectClass,
+  detailsClass,
+} from "./styles";
 
-export function SourcePathsPage({
-  core,
-  styles,
-}: {
-  core: DesktopWorkspaceCore;
-  styles: DesktopWorkspacePageStyles;
-}) {
-  const {
-    blockClass,
-    paneHeadClass,
-    subtitleClass,
-    paneGridClass,
-    panelCardClass,
-    h3Class,
-    dataListClass,
-    dataItemClass,
-    dataLabelClass,
-    dataValueClass,
-    actionsRowClass,
-    primaryButtonClass,
-    ghostButtonClass,
-    inputBaseClass,
-    selectClass,
-    detailsClass,
-  } = styles;
-
+export function SourcePathsPage({ core }: { core: DesktopWorkspaceCore }) {
   const {
     launcherAccountSession,
     launcherAccountServers,
@@ -105,6 +97,7 @@ export function SourcePathsPage({
                   <code>minerelay://pair</code> link below.
                 </p>
                 <input
+                  aria-label="Pair link"
                   className={inputBaseClass}
                   type="text"
                   value={pairLinkInput}
@@ -112,7 +105,7 @@ export function SourcePathsPage({
                   onChange={(event) => setPairLinkInput(event.target.value)}
                 />
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void applyLauncherPairLink(pairLinkInput)}
                   disabled={isActionBusy("launcher:applyPairLink")}
                 >
@@ -136,6 +129,7 @@ export function SourcePathsPage({
               <div className={dataItemClass}>
                 <span className={dataLabelClass}>Switch Server</span>
                 <select
+                  aria-label="Switch server"
                   className={selectClass}
                   value={selectedServerSlug}
                   style={{
@@ -167,7 +161,7 @@ export function SourcePathsPage({
 
             <div className={actionsRowClass}>
               <Button
-                className={primaryButtonClass}
+                variant="primary"
                 onClick={() => void openLauncherBrowserLogin()}
                 disabled={isActionBusy("launcher:browserLogin")}
               >
@@ -179,7 +173,7 @@ export function SourcePathsPage({
               </Button>
               {isApiSourceMode ? (
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void logoutLauncherAccount()}
                   disabled={isActionBusy("launcher:logout")}
                 >
@@ -224,6 +218,7 @@ export function SourcePathsPage({
             <div className={dataItemClass}>
               <span className={dataLabelClass}>Application</span>
               <select
+                aria-label="Launcher application"
                 className={selectClass}
                 value={settings?.selectedLauncherId ?? ""}
                 style={{
@@ -256,17 +251,15 @@ export function SourcePathsPage({
               <div className={dataItemClass}>
                 <span className={dataLabelClass}>Custom Bin Path</span>
                 <div style={{ display: "grid", gap: "8px" }}>
-                  <input
+                  <DraftTextInput
+                    aria-label="Custom launcher path"
                     className={inputBaseClass}
-                    type="text"
                     value={settings.customLauncherPath ?? ""}
                     placeholder="/Applications/Minecraft.app or C:\\...\\MinecraftLauncher.exe"
-                    onChange={(event) =>
-                      void updateCustomPath(event.target.value)
-                    }
+                    onCommit={(path) => void updateCustomPath(path)}
                   />
                   <Button
-                    className={ghostButtonClass}
+                    variant="ghost"
                     onClick={() => void pickManualLauncherFromSettings()}
                     disabled={isActionBusy("settings:pickLauncherPath")}
                   >
@@ -277,14 +270,13 @@ export function SourcePathsPage({
                 </div>
               </div>
             ) : (
-              <div className="border-l-brand-indigo rounded-md border-l-[3px] bg-[rgba(255,255,255,0.03)] p-3">
+              <div className="border-line bg-surface-soft-hover rounded-md border p-3">
                 <p
                   className={subtitleClass}
                   style={{ margin: 0, fontSize: "0.8rem" }}
                 >
-                  Choosing a managed launcher (like Prism) allows the app to
-                  automatically discover your instance directories and handle
-                  icon sync.
+                  Managed launchers like Prism let MineRelay find your instance
+                  folders and sync the server icon.
                 </p>
               </div>
             )}
@@ -331,24 +323,22 @@ export function SourcePathsPage({
                 your chosen launcher. Specify an absolute path below to force a
                 different live directory.
               </p>
-              <input
+              <DraftTextInput
+                aria-label="Minecraft data folder override"
                 className={inputBaseClass}
-                type="text"
                 value={settings?.minecraftRootOverride ?? ""}
                 placeholder="Leave empty for default launcher dir"
-                onChange={(event) =>
-                  settings
-                    ? void saveSettings({
-                        ...settings,
-                        minecraftRootOverride:
-                          event.target.value.trim() || null,
-                      })
-                    : undefined
-                }
+                onCommit={(path) => {
+                  if (!settings) return;
+                  void saveSettings({
+                    ...settings,
+                    minecraftRootOverride: path.trim() || null,
+                  });
+                }}
               />
               <div className={actionsRowClass}>
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void pickMinecraftRootFromSettings()}
                   disabled={isActionBusy("settings:pickMinecraftPath")}
                 >
@@ -357,7 +347,7 @@ export function SourcePathsPage({
                     : "Pick Dir"}
                 </Button>
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() => void refreshVersionReadiness()}
                 >
                   Refresh
@@ -365,7 +355,7 @@ export function SourcePathsPage({
               </div>
               <p
                 className={subtitleClass}
-                style={{ fontSize: "0.7rem", marginTop: "4px" }}
+                style={{ fontSize: "0.75rem", marginTop: "4px" }}
               >
                 Ready:{" "}
                 {versionReadiness?.foundInMinecraftRootDir ? "YES" : "NO"} |

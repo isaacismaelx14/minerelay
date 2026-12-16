@@ -13,7 +13,7 @@ const triggerBaseClass =
 const triggerDefaultClass = "min-h-[52px] rounded-[var(--radius-md)] px-4 py-3";
 
 const triggerCompactClass =
-  "min-h-7 rounded-[var(--radius-sm)] bg-transparent px-2 py-1 text-[0.65rem] text-text-muted";
+  "min-h-7 rounded-[var(--radius-sm)] bg-transparent px-2 py-1 text-[0.7rem] text-text-muted";
 
 const valueBaseClass =
   "min-w-0 flex-1 truncate data-[placeholder]:text-text-muted";
@@ -43,6 +43,8 @@ export interface SelectOption {
 export interface SelectProps {
   name: string;
   label?: string;
+  /** Accessible name when there is no visible label. */
+  ariaLabel?: string;
   value: string;
   options: ReadonlyArray<SelectOption>;
   onChange: ChangeEventHandler<HTMLSelectElement>;
@@ -54,6 +56,7 @@ export interface SelectProps {
 export const Select = memo(function Select({
   name,
   label,
+  ariaLabel,
   value,
   options,
   onChange,
@@ -105,6 +108,7 @@ export const Select = memo(function Select({
       >
         <BaseSelect.Trigger
           aria-labelledby={label ? labelId : undefined}
+          aria-label={label ? undefined : ariaLabel}
           className={triggerClassName}
         >
           <BaseSelect.Value className={valueBaseClass} />

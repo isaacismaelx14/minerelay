@@ -50,10 +50,13 @@ const toneStyles: Record<ToastTone, string> = {
   info: "border-l-[3px] border-l-info-bright text-info-bright bg-info-tint",
 };
 
-const toneIcon: Record<ToastTone, string> = {
-  success: "check_circle",
-  error: "error",
-  info: "info",
+// Inline SVG so toasts never depend on an icon font (the desktop
+// launcher's CSP blocks remote fonts).
+const toneIconPath: Record<ToastTone, string> = {
+  success: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  error:
+    "M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z",
+  info: "m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z",
 };
 
 export function ToastProvider({ children }: PropsWithChildren): ReactElement {
@@ -81,14 +84,23 @@ export function ToastProvider({ children }: PropsWithChildren): ReactElement {
             <div
               key={t.id}
               className={[
-                "pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-[var(--radius-md)] border border-line backdrop-blur-xl shadow-[0_12px_40px_var(--color-shadow-xl)] text-sm font-medium animate-[slideUp_0.3s_cubic-bezier(0.34,1.56,0.64,1)]",
+                "pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-[var(--radius-md)] border border-line backdrop-blur-xl shadow-[0_12px_40px_var(--color-shadow-xl)] text-sm font-medium animate-[slideUp_0.3s_cubic-bezier(0.22,1,0.36,1)]",
                 toneStyles[t.tone],
               ].join(" ")}
               role="status"
             >
-              <span className="material-symbols-outlined text-[18px] shrink-0">
-                {toneIcon[t.tone]}
-              </span>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-[18px] shrink-0"
+              >
+                <path d={toneIconPath[t.tone]} />
+              </svg>
               {t.text}
             </div>
           ))}

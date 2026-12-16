@@ -98,12 +98,12 @@ export type PublishSnapshot = {
 
 export const DEFAULT_STATUS: StatusState = {
   bootstrap: { text: "Loading bootstrap...", tone: "idle" },
-  draft: { text: "Ready.", tone: "idle" },
-  settings: { text: "Ready.", tone: "idle" },
-  mods: { text: "Ready.", tone: "idle" },
-  publish: { text: "Ready.", tone: "idle" },
-  fancy: { text: "Ready.", tone: "idle" },
-  exaroton: { text: "Optional integration is available.", tone: "idle" },
+  draft: { text: "", tone: "idle" },
+  settings: { text: "", tone: "idle" },
+  mods: { text: "", tone: "idle" },
+  publish: { text: "", tone: "idle" },
+  fancy: { text: "", tone: "idle" },
+  exaroton: { text: "", tone: "idle" },
 };
 
 export const DEFAULT_EXAROTON: ExarotonState = {

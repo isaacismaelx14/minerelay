@@ -35,7 +35,10 @@ export function DiscoverModal({
       <div className="flex items-center justify-between border-b border-line px-5 py-4 shrink-0">
         <h3 className="m-0 flex items-center gap-2 text-lg">
           {icon && (
-            <span className="material-symbols-outlined text-brand-primary">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-brand-primary"
+            >
               {icon}
             </span>
           )}

@@ -1,30 +1,23 @@
 import { Card } from "@minerelay/ui";
-import type { DesktopWorkspaceCore, DesktopWorkspacePageStyles } from "./types";
+import type { DesktopWorkspaceCore } from "./types";
+import {
+  blockClass,
+  paneHeadClass,
+  subtitleClass,
+  paneGridClass,
+  panelCardClass,
+  h3Class,
+  dataListClass,
+  dataItemClass,
+  dataLabelClass,
+  dataValueClass,
+  summaryGridClass,
+  summaryItemClass,
+  summaryValueClass,
+  summaryLabelClass,
+} from "./styles";
 
-export function CatalogPage({
-  core,
-  styles,
-}: {
-  core: DesktopWorkspaceCore;
-  styles: DesktopWorkspacePageStyles;
-}) {
-  const {
-    blockClass,
-    paneHeadClass,
-    subtitleClass,
-    paneGridClass,
-    panelCardClass,
-    h3Class,
-    dataListClass,
-    dataItemClass,
-    dataLabelClass,
-    dataValueClass,
-    summaryGridClass,
-    summaryItemClass,
-    summaryValueClass,
-    summaryLabelClass,
-  } = styles;
-
+export function CatalogPage({ core }: { core: DesktopWorkspaceCore }) {
   const { catalog, instance, versionReadiness } = core;
 
   return (

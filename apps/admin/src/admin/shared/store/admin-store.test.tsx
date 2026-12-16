@@ -1,9 +1,15 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BootstrapPayload } from "@/admin/client/types";
 
-import { AdminStoreProvider, useAdminStore } from "./admin-store";
+import {
+  AdminStoreProvider,
+  useAdminStore,
+  useAdminStoreGetter,
+  useAdminStoreSelector,
+} from "./admin-store";
 
 const { pushMock, readBootstrapPayloadMock, readFabricVersionsPayloadMock } =
   vi.hoisted(() => ({
@@ -112,5 +118,74 @@ describe("AdminStoreProvider hydration", () => {
     await waitFor(() => {
       expect(readBootstrapPayloadMock).not.toHaveBeenCalled();
     });
+  });
+});
+
+type StoreValue = ReturnType<typeof useAdminStore>;
+
+function ViewSubscriber({ onRender }: { onRender: (view: string) => void }) {
+  const view = useAdminStoreSelector((store) => store.view);
+  onRender(view);
+  return null;
+}
+
+function StoreHandle({
+  onReady,
+}: {
+  onReady: (handle: { getStore: () => StoreValue }) => void;
+}) {
+  const getStore = useAdminStoreGetter();
+  useEffect(() => {
+    onReady({ getStore });
+  }, [getStore, onReady]);
+  return null;
+}
+
+describe("AdminStoreProvider subscriptions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    readFabricVersionsPayloadMock.mockResolvedValue({
+      minecraftVersion: "1.20.1",
+      loaders: [{ version: "0.16.0", stable: true }],
+      latestStable: "0.16.0",
+    });
+  });
+
+  async function renderWithHandle(onRender: (view: string) => void) {
+    const onReady = vi.fn();
+    render(
+      <AdminStoreProvider initialBootstrap={createBootstrapPayload()}>
+        <ViewSubscriber onRender={onRender} />
+        <StoreHandle onReady={onReady} />
+      </AdminStoreProvider>,
+    );
+    await waitFor(() => expect(onReady).toHaveBeenCalled());
+    const { getStore } = onReady.mock.lastCall?.[0] as {
+      getStore: () => StoreValue;
+    };
+    return getStore;
+  }
+
+  it("does not re-render selector subscribers when unrelated state changes", async () => {
+    const onRender = vi.fn();
+    const getStore = await renderWithHandle(onRender);
+    const rendersBefore = onRender.mock.calls.length;
+
+    const rename = (name: string) =>
+      getStore().setForm((current) => ({ ...current, serverName: name }));
+    act(() => rename("Renamed"));
+    act(() => rename("Renamed again"));
+
+    expect(onRender.mock.calls.length).toBe(rendersBefore);
+    expect(getStore().form.serverName).toBe("Renamed again");
+  });
+
+  it("re-renders selector subscribers when their slice changes", async () => {
+    const onRender = vi.fn();
+    const getStore = await renderWithHandle(onRender);
+
+    act(() => getStore().setView("identity"));
+
+    expect(onRender).toHaveBeenLastCalledWith("identity");
   });
 });

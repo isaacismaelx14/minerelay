@@ -15,11 +15,39 @@ import {
   collectFancyMenuPayload,
   isValidUrl,
 } from "@/admin/shared/domain/admin-form";
-import { useAdminStore } from "@/admin/shared/store/admin-store";
+import {
+  useAdminStoreGetter,
+  useAdminStoreSelector,
+  type AdminStoreValue,
+} from "@/admin/shared/store/admin-store";
+
+type TopBarState = Pick<
+  AdminStoreValue,
+  | "exaroton"
+  | "hasPendingPublish"
+  | "publishBlockReason"
+  | "hasSavedDraft"
+  | "isBusy"
+  | "logout"
+  | "statuses"
+>;
 import { executeExarotonServerAction } from "@/admin/features/servers/hooks/exaroton-actions";
 
 export function useTopBarModel() {
-  const store = useAdminStore();
+  // Actions read the latest store at call time; rendering subscribes only to
+  // what the top bar shows, so form edits do not re-render it.
+  const getStore = useAdminStoreGetter();
+  const state = useAdminStoreSelector(
+    (store): TopBarState => ({
+      exaroton: store.exaroton,
+      hasPendingPublish: store.hasPendingPublish,
+      publishBlockReason: store.publishBlockReason,
+      hasSavedDraft: store.hasSavedDraft,
+      isBusy: store.isBusy,
+      logout: store.logout,
+      statuses: store.statuses,
+    }),
+  );
 
   const normalizeProvider = (
     provider: unknown,
@@ -46,6 +74,7 @@ export function useTopBarModel() {
     }));
 
   const validateFormFields = (): boolean => {
+    const store = getStore();
     let validationError = "";
     let targetView: "identity" | "fancy" = "identity";
     let targetElement = "";
@@ -105,6 +134,7 @@ export function useTopBarModel() {
   };
 
   const saveDraft = async () => {
+    const store = getStore();
     if (!validateFormFields()) return;
     const resources = sanitizeResources(store.selectedResources);
     const shaders = sanitizeShaders(store.selectedShaders);
@@ -149,6 +179,7 @@ export function useTopBarModel() {
   };
 
   const exarotonAction = async (action: "start" | "stop" | "restart") => {
+    const store = getStore();
     await executeExarotonServerAction(
       action,
       store.setExaroton,
@@ -157,6 +188,7 @@ export function useTopBarModel() {
   };
 
   const publishProfile = async () => {
+    const store = getStore();
     if (!validateFormFields()) return;
     if (store.publishBlockReason) {
       store.setStatus("publish", store.publishBlockReason, "error");
@@ -342,6 +374,7 @@ export function useTopBarModel() {
   };
 
   const discardDraft = async () => {
+    const store = getStore();
     store.setStatus("draft", "Discarding draft...");
     try {
       await requestJson<{ success: true }>("/v1/admin/draft", "DELETE");
@@ -367,13 +400,7 @@ export function useTopBarModel() {
   };
 
   return {
-    exaroton: store.exaroton,
-    hasPendingPublish: store.hasPendingPublish,
-    publishBlockReason: store.publishBlockReason,
-    hasSavedDraft: store.hasSavedDraft,
-    isBusy: store.isBusy,
-    logout: store.logout,
-    statuses: store.statuses,
+    ...state,
     saveDraft,
     discardDraft,
     exarotonAction,

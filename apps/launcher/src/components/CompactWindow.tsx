@@ -95,9 +95,9 @@ export function CompactWindow({
   const compactCoreClassName = clsx(
     "border-line bg-surface-deep-20 relative flex min-h-0 flex-1 flex-col items-center justify-start gap-3 overflow-hidden rounded-[var(--radius-lg)] border px-4 pt-4 pb-[92px] text-center",
     compactPlaying &&
-      "border-success-border-strong bg-success-bg shadow-[inset_0_0_30px_var(--color-success-shadow-soft)] after:pointer-events-none after:absolute after:inset-0 after:animate-[pulseGlow_3s_infinite] after:bg-[radial-gradient(circle_at_top,var(--color-success-shadow-soft),transparent_72%)] after:content-['']",
+      "border-success-border-strong bg-success-bg shadow-[inset_0_0_30px_var(--color-success-shadow-soft)]",
     isAwaiting &&
-      "border-info-border bg-info-tint shadow-[inset_0_0_30px_var(--color-info-tint)] after:pointer-events-none after:absolute after:inset-0 after:animate-[pulseGlow_1.5s_infinite] after:bg-[radial-gradient(circle_at_top,var(--color-info-tint),transparent_72%)] after:content-['']",
+      "border-info-border bg-info-tint shadow-[inset_0_0_30px_var(--color-info-tint)]",
     compactNeedsConnect && "border-warning-border bg-warning-bg",
   );
 
@@ -122,12 +122,13 @@ export function CompactWindow({
             )}
             <div className="flex min-w-0 flex-1 flex-col text-left">
               <div className="mb-1 flex items-center justify-between gap-2">
-                <p className="text-brand-accent font-mono text-[0.65rem] font-semibold tracking-[0.1em] uppercase">
+                <p className="text-brand-accent font-mono text-[0.75rem] font-semibold tracking-[0.1em] uppercase">
                   {APP_NAME}
                 </p>
                 {settings && launchers.length > 0 && (
                   <Select
                     name="compact-launcher"
+                    ariaLabel="Launcher application"
                     variant="compact"
                     className="max-w-[11rem] shrink-0"
                     value={settings?.selectedLauncherId ?? ""}
@@ -160,12 +161,10 @@ export function CompactWindow({
               <span
                 className={clsx(
                   "relative h-2.5 w-2.5 rounded-full",
-                  compactPlaying &&
-                    "bg-success animate-[pulseGlow_2s_infinite] shadow-[0_0_8px_var(--color-success)]",
+                  compactPlaying && "bg-success",
                   isAwaiting &&
-                    "bg-brand-accent animate-[pulseGlow_1.5s_infinite] shadow-[0_0_8px_var(--color-brand-accent-glow)]",
-                  compactNeedsConnect &&
-                    "bg-warning animate-[pulseGlow_3s_infinite] shadow-[0_0_8px_var(--color-warning)]",
+                    "bg-brand-accent motion-safe:animate-[pulseGlow_1.5s_infinite]",
+                  compactNeedsConnect && "bg-warning",
                   !compactPlaying &&
                     !isAwaiting &&
                     !compactNeedsConnect &&
@@ -177,10 +176,11 @@ export function CompactWindow({
             {isSyncing ? (
               <div className="mt-1 flex w-full flex-col gap-1.5">
                 <ProgressBar
+                  label="Sync progress"
                   value={progressPercent}
                   indeterminate={syncHasUnknownTotal}
                 />
-                <p className="text-text-muted m-0 text-center font-mono text-[0.72rem] tabular-nums">
+                <p className="text-text-muted m-0 text-center font-mono text-[0.75rem] tabular-nums">
                   {hasSyncTotal ? `${progressPercent}%` : "--"} &middot;{" "}
                   {syncBytesLabel}
                 </p>
@@ -216,7 +216,7 @@ export function CompactWindow({
                 <>
                   <Alert
                     tone="info"
-                    className="w-full text-left text-[0.78rem] py-2 px-3"
+                    className="w-full px-3 py-2 text-left text-[0.78rem]"
                   >
                     {isSyncing
                       ? "Applying updates…"
@@ -308,9 +308,11 @@ export function CompactWindow({
           />
         </section>
 
-        <footer className="text-text-muted flex shrink-0 items-center justify-between gap-2 font-mono text-[0.75rem]">
-          <p>Session: {sessionStatus.phase.replaceAll("_", " ")}</p>
-          <p>Last check: {formatTime(lastCheckAt)}</p>
+        <footer className="text-text-muted flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[0.75rem]">
+          <p className="min-w-0 truncate">
+            Session: {sessionStatus.phase.replaceAll("_", " ")}
+          </p>
+          <p className="shrink-0">Last check: {formatTime(lastCheckAt)}</p>
         </footer>
       </div>
     </main>

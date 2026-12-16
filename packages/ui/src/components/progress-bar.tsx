@@ -8,6 +8,8 @@ export interface ProgressBarProps {
   value?: number;
   indeterminate?: boolean;
   ariaValueText?: string;
+  /** Accessible name, e.g. "Sync progress". */
+  label?: string;
   className?: string;
 }
 
@@ -15,11 +17,13 @@ export function ProgressBar({
   value = 0,
   indeterminate = false,
   ariaValueText,
+  label,
   className,
 }: ProgressBarProps): ReactElement {
   return (
     <div
       role="progressbar"
+      aria-label={label}
       aria-valuenow={indeterminate ? undefined : value}
       aria-valuemin={0}
       aria-valuemax={100}

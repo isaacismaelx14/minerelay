@@ -11,8 +11,9 @@ import {
   TextInput,
   ui,
 } from "@minerelay/ui";
-import { useAdminStore } from "@/admin/shared/store/admin-store";
+import { useAdminStoreSelector } from "@/admin/shared/store/admin-store";
 import { useServerSwitcherModel } from "../hooks/use-server-switcher-model";
+import { ADMIN_SIDEBAR_ID } from "./shell-ids";
 
 const NAV_ITEMS = [
   { view: "overview", label: "Overview", icon: "dashboard" },
@@ -31,48 +32,93 @@ const STAT_ITEMS = [
   { key: "shaders", icon: "blur_on", label: "Shaders" },
 ] as const;
 
-export const Sidebar = memo(function Sidebar() {
+type SidebarProps = {
+  /** Drawer state below the lg breakpoint; the sidebar is always shown from lg up. */
+  open: boolean;
+  onClose: () => void;
+};
+
+export const Sidebar = memo(function Sidebar({ open, onClose }: SidebarProps) {
   const {
     view,
     setView,
     rail,
-    selectedMods,
-    selectedResources,
-    selectedShaders,
+    modCount,
+    resourceCount,
+    shaderCount,
     hasPendingPublish,
-    isBusy,
-  } = useAdminStore();
+    isBootstrapping,
+    logout,
+  } = useAdminStoreSelector((store) => ({
+    view: store.view,
+    setView: store.setView,
+    rail: store.rail,
+    modCount: store.selectedMods.length,
+    resourceCount: store.selectedResources.length,
+    shaderCount: store.selectedShaders.length,
+    hasPendingPublish: store.hasPendingPublish,
+    isBootstrapping: store.isBusy.bootstrap,
+    logout: store.logout,
+  }));
   const serverSwitcher = useServerSwitcherModel({ view });
 
   const counts: Record<string, number> = {
-    mods: selectedMods.length,
-    resources: selectedResources.length,
-    shaders: selectedShaders.length,
+    mods: modCount,
+    resources: resourceCount,
+    shaders: shaderCount,
   };
 
   return (
-    <aside className="border border-[var(--color-line)] rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] backdrop-blur-[var(--blur-glass)] p-5 grid grid-rows-[auto_auto_1fr_auto] gap-6 animate-[fadeIn_0.3s_cubic-bezier(0.34,1.56,0.64,1)] overflow-hidden min-h-0 h-full">
+    <aside
+      id={ADMIN_SIDEBAR_ID}
+      aria-label="Admin navigation"
+      className={[
+        "border border-[var(--color-line)] bg-[var(--color-bg-surface)] p-5 grid gap-6 min-h-0 content-start lg:grid-rows-[auto_auto_1fr_auto] lg:overflow-hidden",
+        // Below lg: off-canvas drawer. `invisible` keeps it out of the tab order while closed.
+        "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[280px] max-lg:max-w-[85vw] max-lg:rounded-r-[var(--radius-xl)] max-lg:border-l-0 max-lg:bg-[var(--color-bg-base)] max-lg:overflow-y-auto max-lg:transition-[transform,visibility] max-lg:duration-200 max-lg:ease-out",
+        open
+          ? "max-lg:translate-x-0"
+          : "max-lg:-translate-x-full max-lg:invisible",
+        "lg:h-full lg:rounded-[var(--radius-xl)] lg:backdrop-blur-[var(--blur-glass)] lg:animate-[fadeIn_0.3s_cubic-bezier(0.22,1,0.36,1)]",
+      ].join(" ")}
+    >
       {/* ── Brand ── */}
       <div className="flex items-center gap-3 pb-4 border-b border-[var(--color-line)]">
         <div className="relative shrink-0">
-          <div className="absolute -inset-1.5 rounded-xl bg-[#51C878]/15 blur-lg" />
+          <div className="absolute -inset-1.5 rounded-xl bg-[var(--color-brand-primary)]/15 blur-lg" />
           <MineRelayLogo size={34} className="relative" />
         </div>
         <div className="grid gap-0.5 min-w-0">
-          <h1 className="m-0 text-sm font-bold bg-gradient-to-br from-white via-white to-emerald-300 text-transparent bg-clip-text leading-tight truncate">
+          <h1 className="m-0 text-sm font-bold text-[var(--color-text-primary)] leading-tight truncate">
             MineRelay
           </h1>
-          <span className="font-mono text-[0.65rem] uppercase tracking-[0.1em] text-[var(--color-text-muted)] font-medium leading-tight">
+          <span className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-[var(--color-text-muted)] font-medium leading-tight">
             Admin Panel
           </span>
         </div>
+        <button
+          type="button"
+          className="lg:hidden ml-auto size-11 -mr-2 grid place-items-center rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card-hover)] hover:text-[var(--color-text-primary)] transition-colors"
+          aria-label="Close navigation"
+          onClick={onClose}
+        >
+          <span
+            className="material-symbols-outlined text-[22px]"
+            aria-hidden="true"
+          >
+            close
+          </span>
+        </button>
       </div>
 
       {/* ── Server Switcher ── */}
       <div className="grid gap-2 pb-4 border-b border-[var(--color-line)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]"
+            >
               dns
             </span>
             <span className={ui.dataLabel}>Active Server</span>
@@ -95,7 +141,14 @@ export const Sidebar = memo(function Sidebar() {
           }
           options={
             !serverSwitcher.hasAdminServers
-              ? [{ value: "", label: "No admin servers available" }]
+              ? [
+                  {
+                    value: "",
+                    label: serverSwitcher.isBusy.loading
+                      ? "Loading servers…"
+                      : "No admin servers available",
+                  },
+                ]
               : serverSwitcher.servers.map((server) => ({
                   value: server.slug || "",
                   label: `${server.name} (${server.role ?? "read-only"})`,
@@ -106,7 +159,7 @@ export const Sidebar = memo(function Sidebar() {
           }}
         />
         {serverSwitcher.error ? (
-          <span className="text-[0.72rem] text-red-300 leading-snug">
+          <span className="text-[0.72rem] text-[var(--color-danger-soft-text)] leading-snug">
             {serverSwitcher.error}
           </span>
         ) : null}
@@ -114,7 +167,7 @@ export const Sidebar = memo(function Sidebar() {
 
       {/* ── Navigation ── */}
       <nav
-        className="grid content-start gap-1 overflow-y-auto pr-1 min-h-0 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:rounded-full"
+        className="grid content-start gap-1 lg:overflow-y-auto pr-1 lg:min-h-0 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:rounded-full"
         aria-label="Sections"
       >
         {NAV_ITEMS.map((item) => {
@@ -123,19 +176,24 @@ export const Sidebar = memo(function Sidebar() {
             <button
               key={item.view}
               className={[
-                "group relative flex items-center gap-3 w-full rounded-[var(--radius-md)] px-3 py-2.5 text-[0.85rem] font-medium text-left cursor-pointer transition-all duration-150 ease-out border border-transparent",
+                "group relative flex items-center gap-3 w-full rounded-[var(--radius-md)] px-3 py-2.5 text-[0.85rem] font-medium text-left cursor-pointer transition-all duration-150 ease-out border",
                 active
-                  ? "bg-gradient-to-r from-[rgba(99,102,241,0.15)] to-[rgba(99,102,241,0.03)] border-[rgba(99,102,241,0.2)] text-white font-semibold"
-                  : "bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card-hover)] hover:text-white",
+                  ? "bg-[var(--color-brand-indigo-bg)] border-[color:var(--color-brand-indigo-border)] text-white font-semibold"
+                  : "border-transparent bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card-hover)] hover:text-white",
                 "before:absolute before:left-0 before:top-1/4 before:bottom-1/4 before:w-[3px] before:rounded-r before:bg-[var(--color-brand-primary)] before:transition-transform before:duration-150",
                 active
                   ? "before:scale-y-100"
                   : "before:scale-y-0 hover:before:scale-y-50",
               ].join(" ")}
               type="button"
-              onClick={() => setView(item.view)}
+              aria-current={active ? "page" : undefined}
+              onClick={() => {
+                setView(item.view);
+                onClose();
+              }}
             >
               <span
+                aria-hidden="true"
                 className={[
                   "material-symbols-outlined text-[20px] transition-colors duration-150",
                   active
@@ -153,7 +211,7 @@ export const Sidebar = memo(function Sidebar() {
 
       {/* ── Runtime Stats ── */}
       <div className="grid gap-2">
-        {isBusy.bootstrap ? (
+        {isBootstrapping ? (
           <>
             {/* Version skeleton */}
             <div className="bg-black/20 border border-[var(--color-line)] rounded-[var(--radius-md)] p-3 grid gap-2">
@@ -186,7 +244,10 @@ export const Sidebar = memo(function Sidebar() {
             {/* Version info */}
             <div className="bg-black/20 border border-[var(--color-line)] rounded-[var(--radius-md)] p-3 grid gap-2">
               <div className="flex items-center gap-2 text-[0.78rem]">
-                <span className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]"
+                >
                   sports_esports
                 </span>
                 <span className="text-[var(--color-text-primary)] font-mono font-medium">
@@ -195,7 +256,10 @@ export const Sidebar = memo(function Sidebar() {
               </div>
               <div className="h-px bg-[var(--color-line)]" />
               <div className="flex items-center gap-2 text-[0.78rem]">
-                <span className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[14px] text-[var(--color-text-muted)]"
+                >
                   memory
                 </span>
                 <span className="text-[var(--color-text-primary)] font-mono font-medium">
@@ -211,13 +275,16 @@ export const Sidebar = memo(function Sidebar() {
                   key={s.key}
                   className="bg-black/20 border border-[var(--color-line)] rounded-[var(--radius-sm)] py-2 px-1 grid place-items-center gap-0.5 overflow-hidden"
                 >
-                  <span className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]"
+                  >
                     {s.icon}
                   </span>
                   <span className="text-[0.8rem] font-semibold text-[var(--color-text-primary)] leading-none">
                     {counts[s.key]}
                   </span>
-                  <span className="text-[0.55rem] text-[var(--color-text-muted)] uppercase tracking-tight leading-none truncate max-w-full">
+                  <span className="text-[0.7rem] text-[var(--color-text-muted)] uppercase tracking-tight leading-none truncate max-w-full">
                     {s.label}
                   </span>
                 </div>
@@ -226,8 +293,11 @@ export const Sidebar = memo(function Sidebar() {
 
             {/* Pending publish warning */}
             {hasPendingPublish && (
-              <div className="flex items-center gap-2 text-[0.78rem] font-semibold rounded-[var(--radius-sm)] px-3 py-2 bg-amber-500/5 border border-amber-500/20 text-amber-400">
-                <span className="material-symbols-outlined text-[16px]">
+              <div className="flex items-center gap-2 text-[0.78rem] font-semibold rounded-[var(--radius-sm)] px-3 py-2 bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] text-[var(--color-warning-bright)]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[16px]"
+                >
                   publish
                 </span>
                 Requires Publish
@@ -235,6 +305,24 @@ export const Sidebar = memo(function Sidebar() {
             )}
           </>
         )}
+
+        {/* The top bar hides log out on small screens; it lives in the drawer there. */}
+        <button
+          type="button"
+          className="lg:hidden flex items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 py-2.5 text-[0.85rem] font-semibold cursor-pointer border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger-soft-text)] hover:text-[var(--color-danger-soft-text-hover)]"
+          onClick={() => {
+            onClose();
+            void logout();
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[18px]"
+          >
+            logout
+          </span>
+          Log out
+        </button>
       </div>
 
       {/* ── Create Server Modal ── */}

@@ -29,7 +29,10 @@ export function RecentModsPanel({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-info-tint border border-info-border-soft flex items-center justify-center">
-            <span className="material-symbols-outlined text-info-bright text-[18px]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-info-bright text-[18px]"
+            >
               extension
             </span>
           </div>
@@ -54,7 +57,7 @@ export function RecentModsPanel({
             <span className="text-sm font-medium text-white truncate flex-1">
               {mod.name}
             </span>
-            <span className="text-[10px] font-mono text-text-muted bg-surface-deep-20 px-2 py-0.5 rounded border border-line-subtle shrink-0 uppercase tracking-wider max-w-[100px] truncate">
+            <span className="text-[11px] font-mono text-text-muted bg-surface-deep-20 px-2 py-0.5 rounded border border-line-subtle shrink-0 uppercase tracking-wider max-w-[100px] truncate">
               {mod.version}
             </span>
           </div>

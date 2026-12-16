@@ -61,7 +61,10 @@ function ImageUploadArea({
           />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-[6px] text-[var(--color-text-muted)] transition-all duration-300 group-hover:scale-105 group-hover:text-[var(--color-brand-primary)]">
-            <span className="material-symbols-outlined text-[28px] transition-transform duration-300 group-hover:-translate-y-1">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[28px] transition-transform duration-300 group-hover:-translate-y-1"
+            >
               upload
             </span>
             <span className="text-[0.75rem] font-medium">{hint}</span>
@@ -77,7 +80,12 @@ function ImageUploadArea({
             }}
             aria-label="Remove image"
           >
-            <span className="material-symbols-outlined text-[16px]">close</span>
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[16px]"
+            >
+              close
+            </span>
           </button>
         )}
       </div>
@@ -161,7 +169,10 @@ export function StepIdentity({
 
       <div className="flex items-center justify-between pt-[8px]">
         <Button variant="ghost" onClick={onBack} disabled={isSubmitting}>
-          <span className="material-symbols-outlined text-[18px]">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[18px]"
+          >
             arrow_back
           </span>
           Back
@@ -173,7 +184,10 @@ export function StepIdentity({
         >
           {isSubmitting ? (
             <>
-              <span className="material-symbols-outlined text-[18px] animate-spin">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px] animate-spin"
+              >
                 progress_activity
               </span>
               Setting up…
@@ -181,7 +195,10 @@ export function StepIdentity({
           ) : (
             <>
               Complete Setup
-              <span className="material-symbols-outlined text-[18px]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px]"
+              >
                 check
               </span>
             </>

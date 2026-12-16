@@ -23,10 +23,11 @@ export const CloseModal = memo(function CloseModal({
         cardClassName="w-full max-w-[calc(100vw-32px)] min-w-0 p-(--space-4) gap-(--space-3)"
       >
         <div
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-warning-bg text-warning-bright"
+          className="bg-warning-bg text-warning-bright inline-flex h-10 w-10 items-center justify-center rounded-md"
           aria-hidden="true"
         >
           <svg
+            aria-hidden="true"
             width="22"
             height="22"
             viewBox="0 0 24 24"
@@ -44,7 +45,7 @@ export const CloseModal = memo(function CloseModal({
         <h2 className="m-0 text-[1.2rem] leading-tight font-semibold text-white">
           Quit while playing?
         </h2>
-        <p className="m-0 text-[0.92rem] leading-normal text-text-muted">
+        <p className="text-text-muted m-0 text-[0.92rem] leading-normal">
           Minecraft is currently running. Quitting now could break your game
           session and cause data loss.
         </p>
@@ -66,10 +67,11 @@ export const CloseModal = memo(function CloseModal({
       cardClassName="w-full max-w-[calc(100vw-32px)] min-w-0 p-(--space-4) gap-(--space-3)"
     >
       <div
-        className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-brand-primary/15 text-brand-primary"
+        className="bg-brand-primary/15 text-brand-primary inline-flex h-10 w-10 items-center justify-center rounded-[12px]"
         aria-hidden="true"
       >
         <svg
+          aria-hidden="true"
           width="22"
           height="22"
           viewBox="0 0 24 24"

@@ -70,5 +70,20 @@ describe("SetupSourceStep", () => {
     expect(html).toContain("Authenticated");
     expect(html).toContain("Alpha (alpha.example.com)");
     expect(html).toContain("Open Browser Connect Again");
+    expect(html).toMatch(
+      /role="combobox"[^>]*aria-label="Playable server"|aria-label="Playable server"[^>]*role="combobox"/,
+    );
+  });
+
+  it("labels the manual pair link field and keeps its focus ring", () => {
+    const html = renderToStaticMarkup(
+      <SetupSourceStep
+        core={createCore({ waitingForLauncherPairLink: true })}
+      />,
+    );
+
+    const input = html.match(/<input[^>]*>/)?.[0] ?? "";
+    expect(input).toContain('aria-label="Pair link"');
+    expect(input).not.toContain("outline-none");
   });
 });

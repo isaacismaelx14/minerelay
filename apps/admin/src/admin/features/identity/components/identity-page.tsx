@@ -13,9 +13,9 @@ import {
   TextInput,
   ui,
 } from "@minerelay/ui";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useIdentityPageModel } from "../hooks/use-identity-page-model";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 function SupportMatrixModal({ onClose }: { onClose: () => void }) {
   const {
@@ -125,9 +125,7 @@ function SupportMatrixModal({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      <div className={statusClass(statuses.settings.tone)}>
-        {statuses.settings.text}
-      </div>
+      <StatusMessage status={statuses.settings} />
     </Modal>
   );
 }

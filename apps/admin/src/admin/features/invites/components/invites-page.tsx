@@ -1,9 +1,9 @@
 "use client";
 
 import { Button, SectionHeader, TextInput, ui } from "@minerelay/ui";
-import { statusClass } from "@/admin/shared/ui/status";
 
 import { useInvitesPageModel } from "../hooks/use-invites-page-model";
+import { StatusMessage } from "@/admin/shared/ui/status-message";
 
 function formatDate(value: string): string {
   try {
@@ -34,7 +34,10 @@ export function InvitesPage() {
         <article className={ui.panel}>
           <SectionHeader
             icon={
-              <span className="material-symbols-outlined text-[18px]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[18px]"
+              >
                 person_add
               </span>
             }
@@ -54,7 +57,10 @@ export function InvitesPage() {
       <article className={ui.panel}>
         <SectionHeader
           icon={
-            <span className="material-symbols-outlined text-[18px]">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[18px]"
+            >
               person_add
             </span>
           }
@@ -189,15 +195,18 @@ export function InvitesPage() {
           ) : null}
         </div>
 
-        {status.text ? (
-          <div className={statusClass(status.tone)}>{status.text}</div>
-        ) : null}
+        {status.text ? <StatusMessage status={status} /> : null}
       </article>
 
       <article className={ui.panel}>
         <SectionHeader
           icon={
-            <span className="material-symbols-outlined text-[18px]">mail</span>
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[18px]"
+            >
+              mail
+            </span>
           }
           title="Pending Invites"
           description="Invites remain valid until expiration or manual revoke."

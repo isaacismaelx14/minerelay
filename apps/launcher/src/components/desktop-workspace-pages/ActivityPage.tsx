@@ -1,31 +1,23 @@
 import { Button, Card, ProgressBar } from "@minerelay/ui";
 import { useEffect, useRef, useState } from "react";
 import { bytesToHuman, formatEta, formatTime } from "../../utils";
-import type { DesktopWorkspaceCore, DesktopWorkspacePageStyles } from "./types";
+import type { DesktopWorkspaceCore } from "./types";
+import {
+  blockClass,
+  paneHeadClass,
+  subtitleClass,
+  paneGridClass,
+  panelCardClass,
+  h3Class,
+  dataListClass,
+  dataItemClass,
+  dataLabelClass,
+  dataValueClass,
+  actionsRowClass,
+  metricsClass,
+} from "./styles";
 
-export function ActivityPage({
-  core,
-  styles,
-}: {
-  core: DesktopWorkspaceCore;
-  styles: DesktopWorkspacePageStyles;
-}) {
-  const {
-    blockClass,
-    paneHeadClass,
-    subtitleClass,
-    paneGridClass,
-    panelCardClass,
-    h3Class,
-    dataListClass,
-    dataItemClass,
-    dataLabelClass,
-    dataValueClass,
-    actionsRowClass,
-    ghostButtonClass,
-    metricsClass,
-  } = styles;
-
+export function ActivityPage({ core }: { core: DesktopWorkspaceCore }) {
   const {
     lastCheckAt,
     nextCheckAt,
@@ -66,6 +58,13 @@ export function ActivityPage({
     prevIsSyncingRef.current = isSyncing;
   }, [isSyncing]);
 
+  useEffect(
+    () => () => {
+      if (completedTimerRef.current) clearTimeout(completedTimerRef.current);
+    },
+    [],
+  );
+
   return (
     <div className={blockClass}>
       <div className={paneHeadClass}>
@@ -81,7 +80,7 @@ export function ActivityPage({
         <Card className={panelCardClass}>
           <h3 className={h3Class}>Schedule</h3>
           <div className={dataListClass}>
-            <div className="border-l-brand-indigo rounded-md border-l-[3px] bg-[rgba(255,255,255,0.03)] p-3">
+            <div className="border-line bg-surface-soft-hover rounded-md border p-3">
               <p
                 className={subtitleClass}
                 style={{ margin: 0, fontSize: "0.8rem" }}
@@ -98,7 +97,7 @@ export function ActivityPage({
               <div className={dataValueClass}>{formatTime(nextCheckAt)}</div>
             </div>
             <Button
-              className={ghostButtonClass}
+              variant="ghost"
               onClick={() => void runSyncCycle(true)}
               disabled={sessionActive || isChecking}
             >
@@ -143,7 +142,7 @@ export function ActivityPage({
             </p>
             <div className={actionsRowClass}>
               <Button
-                className={ghostButtonClass}
+                variant="ghost"
                 onClick={() => void checkLauncherUpdate(false)}
                 disabled={
                   isCheckingLauncherUpdate || isInstallingLauncherUpdate
@@ -153,7 +152,7 @@ export function ActivityPage({
               </Button>
               {launcherUpdate?.available ? (
                 <Button
-                  className={ghostButtonClass}
+                  variant="ghost"
                   onClick={() =>
                     void installLauncherUpdate(
                       launcherUpdate.latestVersion ?? undefined,
@@ -192,6 +191,7 @@ export function ActivityPage({
                   : "Downloading mods..."}
           </p>
           <ProgressBar
+            label="Sync progress"
             value={justCompleted ? 100 : progressPercent}
             indeterminate={!justCompleted && syncHasUnknownTotal}
             ariaValueText={

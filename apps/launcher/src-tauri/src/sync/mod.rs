@@ -1455,6 +1455,7 @@ async fn download_with_concurrency(
   );
 
   let queue = Arc::new(TokioMutex::new(VecDeque::from(files.to_vec())));
+  let throttle = Arc::new(ProgressThrottle::new(PROGRESS_EMIT_INTERVAL_MS));
   let mut workers = Vec::new();
 
   for _ in 0..worker_count {
@@ -1463,6 +1464,7 @@ async fn download_with_concurrency(
     let app_handle = app.clone();
     let completed = Arc::clone(&completed_bytes);
     let queue = Arc::clone(&queue);
+    let throttle = Arc::clone(&throttle);
     let staging_root = staging_root.to_path_buf();
 
     workers.push(tokio::spawn(async move {
@@ -1484,6 +1486,11 @@ async fn download_with_concurrency(
         let current_file_name = file.name.clone();
         download_with_retry(&client, &file.provider, &file.url, &stage, &cancel, |delta| {
           let new_total = completed.fetch_add(delta, Ordering::SeqCst) + delta;
+          let elapsed_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
+          let is_final = total_bytes > 0 && new_total >= total_bytes;
+          if !throttle.should_emit_at(elapsed_ms, is_final) {
+            return;
+          }
           let speed = compute_speed(start, new_total);
           let eta = if total_bytes > 0 && speed > 0 {
             Some((total_bytes.saturating_sub(new_total)) / speed)
@@ -1760,6 +1767,42 @@ async fn rollback_from_backup(context: &PlanContext, paths: &InstancePaths, back
   Ok(())
 }
 
+const PROGRESS_EMIT_INTERVAL_MS: u64 = 100;
+const NO_EMIT_YET: u64 = u64::MAX;
+
+/// Rate-limits progress events shared by concurrent download workers.
+/// Every downloaded chunk reports progress; forwarding each one floods the
+/// webview with events and re-renders.
+struct ProgressThrottle {
+  interval_ms: u64,
+  last_emit_ms: AtomicU64,
+}
+
+impl ProgressThrottle {
+  fn new(interval_ms: u64) -> Self {
+    Self {
+      interval_ms,
+      last_emit_ms: AtomicU64::new(NO_EMIT_YET),
+    }
+  }
+
+  fn should_emit_at(&self, elapsed_ms: u64, is_final: bool) -> bool {
+    if is_final {
+      self.last_emit_ms.store(elapsed_ms, Ordering::Relaxed);
+      return true;
+    }
+    let last = self.last_emit_ms.load(Ordering::Relaxed);
+    if last != NO_EMIT_YET && elapsed_ms.saturating_sub(last) < self.interval_ms {
+      return false;
+    }
+    // Only one worker wins the slot when several report at the same moment.
+    self
+      .last_emit_ms
+      .compare_exchange(last, elapsed_ms, Ordering::Relaxed, Ordering::Relaxed)
+      .is_ok()
+  }
+}
+
 fn compute_speed(start: Instant, completed: u64) -> u64 {
   let elapsed = start.elapsed().as_secs();
   if elapsed == 0 {
@@ -2002,7 +2045,25 @@ async fn scan_disk_vs_lock(
 
 #[cfg(test)]
 mod tests {
-  use super::{extract_filename, normalize_filename_segment};
+  use super::{extract_filename, normalize_filename_segment, ProgressThrottle};
+
+  #[test]
+  fn progress_throttle_emits_first_update_then_at_most_once_per_interval() {
+    let throttle = ProgressThrottle::new(100);
+    assert!(throttle.should_emit_at(0, false));
+    assert!(!throttle.should_emit_at(40, false));
+    assert!(!throttle.should_emit_at(99, false));
+    assert!(throttle.should_emit_at(100, false));
+    assert!(!throttle.should_emit_at(150, false));
+    assert!(throttle.should_emit_at(230, false));
+  }
+
+  #[test]
+  fn progress_throttle_always_emits_the_final_update() {
+    let throttle = ProgressThrottle::new(100);
+    assert!(throttle.should_emit_at(0, false));
+    assert!(throttle.should_emit_at(10, true));
+  }
 
   #[test]
   fn extract_filename_decodes_percent_encoding() {

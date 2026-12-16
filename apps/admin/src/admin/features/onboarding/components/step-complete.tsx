@@ -57,7 +57,7 @@ export function StepComplete({ completed, fallbackServerName }: Props) {
           All Completed
         </Badge>
         <div className="flex flex-col gap-3">
-          <h2 className="m-0 text-4xl sm:text-5xl font-extrabold tracking-tight text-balance text-transparent bg-clip-text bg-gradient-to-r from-white to-[var(--color-text-muted)] drop-shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <h2 className="m-0 text-4xl sm:text-5xl font-extrabold tracking-tight text-balance text-[var(--color-text-primary)] animate-in fade-in slide-in-from-bottom-2 duration-500">
             Setup Complete
           </h2>
           <p className="m-0 max-w-2xl text-[1.0625rem] leading-7 text-[var(--color-text-secondary)] animate-in fade-in slide-in-from-bottom-2 duration-700 delay-150 fill-mode-both">
