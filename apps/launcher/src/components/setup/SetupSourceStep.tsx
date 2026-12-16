@@ -1,11 +1,9 @@
 import clsx from "clsx";
-import { Badge, Button, Details, TextInput } from "@minerelay/ui";
+import { useState } from "react";
+import { Alert, Button, Select } from "@minerelay/ui";
 import {
   actionsRowClassName,
-  advancedDetailsClassName,
   wizardButtonClassName,
-  wizardDisabledButtonClassName,
-  wizardFieldClassName,
   wizardMetaClassName,
   wizardPanelClassName,
   SetupStepIntro,
@@ -14,87 +12,133 @@ import {
 
 export function SetupSourceStep({ core }: SetupStepProps) {
   const {
-    profileSourceDraft,
-    setProfileSourceDraft,
+    launcherAccountSession,
+    launcherAccountServers,
+    waitingForLauncherPairLink,
+    openLauncherBrowserLogin,
+    applyLauncherPairLink,
+    selectLauncherServer,
     beginWizardPathsStep,
     isActionBusy,
   } = core;
+  const [pairLinkInput, setPairLinkInput] = useState("");
+
+  const selectedServerSlug = launcherAccountSession?.selectedServer.slug ?? "";
+  const hasPlayableServers = launcherAccountServers.length > 0;
+  const canContinue =
+    launcherAccountSession?.authenticated &&
+    Boolean(launcherAccountSession.selectedServer?.id);
 
   return (
     <div className={wizardPanelClassName}>
       <SetupStepIntro
-        title="Step 1: Connect to Server API"
+        title="Step 1: Sign In and Select Server"
         description={
           <>
-            Set your server API URL to load profile metadata, allowed Minecraft
-            versions, and sync catalog.
+            Login is required. We only allow secure launcher sessions bound to
+            your account and selected server.
           </>
         }
       />
 
-      <TextInput
-        name="api-base-url"
-        className={wizardFieldClassName}
-        value={profileSourceDraft.apiBaseUrl}
-        placeholder="https://api.example.com"
-        onChange={(event) =>
-          setProfileSourceDraft((current) => ({
-            ...current,
-            apiBaseUrl: event.target.value,
-          }))
-        }
-      />
+      {launcherAccountSession?.authenticated ? (
+        <Alert tone="hint">
+          <strong>Authenticated.</strong> Signed in as{" "}
+          <strong>
+            {launcherAccountSession.user.displayUsername ??
+              launcherAccountSession.user.username ??
+              launcherAccountSession.user.email}
+          </strong>
+          .
+        </Alert>
+      ) : (
+        <Alert tone="error">
+          <strong>Login required.</strong> Open browser login, complete{" "}
+          <code>/launcher/connect</code>, and come back to this window.
+        </Alert>
+      )}
 
-      <Details
-        className={advancedDetailsClassName}
-        open={!!profileSourceDraft.pairingCode || undefined}
-        summary="Advanced: Pairing Code"
-      >
+      {waitingForLauncherPairLink ? (
+        <div className="grid gap-3">
+          <Alert tone="info">
+            <strong>Waiting for deep link.</strong> Complete the browser flow
+            and allow the <code>minerelay://pair</code> handoff.
+          </Alert>
+          <div className="grid gap-2">
+            <p className={wizardMetaClassName}>
+              If protocol handoff is blocked, paste the full{" "}
+              <code>minerelay://pair</code> link below.
+            </p>
+            <input
+              className="h-11 w-full rounded-md border border-white/[0.14] bg-black/25 px-3 text-sm text-white outline-none transition placeholder:text-white/45 focus:border-emerald-400/60"
+              value={pairLinkInput}
+              onChange={(event) => setPairLinkInput(event.target.value)}
+              placeholder="minerelay://pair?token=..."
+            />
+            <Button
+              variant="ghost"
+              size="md"
+              className={wizardButtonClassName}
+              onClick={() => void applyLauncherPairLink(pairLinkInput)}
+              disabled={isActionBusy("launcher:applyPairLink")}
+            >
+              {isActionBusy("launcher:applyPairLink")
+                ? "Applying Pair Link..."
+                : "Apply Pair Link Manually"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {launcherAccountSession?.authenticated && hasPlayableServers ? (
         <div className="grid gap-2">
-          <p className={wizardMetaClassName}>
-            Optional one-time code used to enroll this installation for secure
-            server control.
-          </p>
-          <TextInput
-            name="pairing-code"
-            className={wizardFieldClassName}
-            value={profileSourceDraft.pairingCode}
-            placeholder="ABCD2345"
-            onChange={(event) =>
-              setProfileSourceDraft((current) => ({
-                ...current,
-                pairingCode: event.target.value.toUpperCase(),
-              }))
-            }
+          <p className={wizardMetaClassName}>Playable servers</p>
+          <Select
+            name="wizard-launcher-server"
+            className="w-full"
+            value={selectedServerSlug}
+            options={launcherAccountServers.map((server) => ({
+              value: server.slug,
+              label: `${server.name} (${server.address})`,
+            }))}
+            onChange={(event) => void selectLauncherServer(event.target.value)}
+            disabled={isActionBusy("launcher:selectServer")}
           />
         </div>
-      </Details>
+      ) : null}
+
+      {launcherAccountSession?.authenticated && !hasPlayableServers ? (
+        <Alert tone="error">
+          <strong>No playable servers.</strong> You do not have player access to
+          any server yet. Ask for an invite first.
+        </Alert>
+      ) : null}
 
       <div className={actionsRowClassName}>
         <Button
-          variant="primary"
+          variant="ghost"
           size="lg"
           className={wizardButtonClassName}
-          onClick={() => void beginWizardPathsStep()}
-          disabled={isActionBusy("wizard:beginPaths")}
+          onClick={() => void openLauncherBrowserLogin()}
+          disabled={isActionBusy("launcher:browserLogin")}
+        >
+          {isActionBusy("launcher:browserLogin")
+            ? "Opening Browser..."
+            : launcherAccountSession?.authenticated
+              ? "Open Browser Connect Again"
+              : "Sign In in Browser"}
+        </Button>
+
+        <Button
+          variant="primary"
+          size="lg"
+          className={clsx(wizardButtonClassName, !canContinue && "opacity-70")}
+          onClick={() => void beginWizardPathsStep(launcherAccountSession)}
+          disabled={!canContinue || isActionBusy("wizard:beginPaths")}
         >
           {isActionBusy("wizard:beginPaths")
             ? "Loading..."
             : "Continue to Path Setup"}
-        </Button>
-        <Button
-          variant="ghost"
-          size="lg"
-          className={clsx(wizardButtonClassName, wizardDisabledButtonClassName)}
-          disabled
-        >
-          Log In
-          <Badge
-            tone="warning"
-            className="text-[0.7rem] tracking-[0.05em] uppercase"
-          >
-            Coming Soon
-          </Badge>
         </Button>
       </div>
     </div>

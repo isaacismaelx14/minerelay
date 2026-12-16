@@ -1,9 +1,9 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { ProfileLockSchema } from '@minerelay/shared';
 import { PrismaService } from '../../db/prisma.service';
 import { SigningService } from '../../security/signing.service';
+import { AdminServerScopeService } from '../common/admin-server-scope.service';
 import { CoreModPolicyService } from '../core-mod-policy.service';
 import { AdminModsContextService } from '../mods/admin-mods-context.service';
 import { generateProfileId } from './generate-profile-id';
@@ -16,14 +16,14 @@ const INITIAL_RELEASE_VERSION = '1.0.0';
 export class AdminOnboardingService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
     private readonly signing: SigningService,
+    private readonly serverScope: AdminServerScopeService,
     private readonly mods: AdminModsContextService,
     private readonly coreModPolicy: CoreModPolicyService,
   ) {}
 
   async isOnboardingRequired(): Promise<boolean> {
-    const serverId = this.getServerId();
+    const serverId = await this.serverScope.resolveServerId();
     const server = await this.prisma.server.findUnique({
       where: { id: serverId },
     });
@@ -47,7 +47,7 @@ export class AdminOnboardingService {
     fancyMenuEnabled: false;
     baseModCount: number;
   }> {
-    const serverId = this.getServerId();
+    const serverId = await this.serverScope.resolveServerId();
 
     const [existingServer, existingLatestProfile] = await Promise.all([
       this.prisma.server.findUnique({
@@ -212,9 +212,5 @@ export class AdminOnboardingService {
       fancyMenuEnabled: false,
       baseModCount: initialMods.length,
     };
-  }
-
-  private getServerId(): string {
-    return this.config.get<string>('SERVER_ID') ?? 'mvl';
   }
 }

@@ -1,12 +1,14 @@
 use crate::{instance::{InstancePaths, ensure_layout, load_local_lock}, utils::*, types::CatalogSnapshot};
 use base64::{engine::general_purpose, Engine as _};
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use reqwest::Method;
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
 use url::Url;
 
 use crate::{
   error::{LauncherError, LauncherResult},
+  launcher_control::{api_mode_base, signed_request},
   providers::validate_service_url,
   state::AppState,
   types::{ProfileLock, ProfileMetadataResponse},
@@ -25,16 +27,22 @@ struct LockSignatureHeaders {
   signed_at: Option<String>,
 }
 
-async fn fetch_lockfile(state: &AppState, lock_url: &str) -> LauncherResult<ProfileLock> {
-  validate_service_url(lock_url)?;
-
-  let response = state.http.get(lock_url).send().await?;
+async fn fetch_active_lockfile(
+  state: &AppState,
+  api_base: &str,
+  version: i64,
+) -> LauncherResult<ProfileLock> {
+  let lock_path = format!("/v1/launcher/locks/active/{version}");
+  let request_url = format!("{api_base}{lock_path}");
+  let response = signed_request(state, api_base, Method::GET, lock_path.as_str(), None)
+    .await
+    .map_err(LauncherError::Network)?;
   if !response.status().is_success() {
     return Err(LauncherError::Network(
       response
         .text()
         .await
-        .unwrap_or_else(|_| "Failed to fetch lockfile".to_string()),
+        .unwrap_or_else(|_| "Failed to fetch active lockfile".to_string()),
     ));
   }
 
@@ -49,65 +57,32 @@ async fn fetch_lockfile(state: &AppState, lock_url: &str) -> LauncherResult<Prof
     )));
   }
 
-  verify_lock_signature(state, lock_url, &raw_lock_payload, &signature_headers)?;
+  verify_lock_signature(state, request_url.as_str(), &raw_lock_payload, &signature_headers)?;
   Ok(lock)
 }
 
 pub async fn fetch_profile_metadata(
   state: &AppState,
-  server_id: &str,
+  _server_id: &str,
 ) -> LauncherResult<ProfileMetadataResponse> {
-  let api_base = configured_api_base(state).ok_or_else(|| {
-    LauncherError::Config(
-      "Profile source is not configured. Set API Base URL or Profile Lock URL in Settings."
-        .to_string(),
-    )
-  })?;
+  let api_base = api_mode_base(state).map_err(LauncherError::Config)?;
   validate_service_url(&api_base)?;
-
-  let legacy_server_url = format!("{api_base}/v1/servers/{server_id}/profile");
-  let direct_profile_url = format!("{api_base}/v1/profile");
-
-  // Prefer server-scoped metadata so session restore/dashboard refreshes cannot
-  // accidentally pull default profile metadata from /v1/profile.
-  let preferred = state.http.get(&legacy_server_url).send().await?;
-  if preferred.status().is_success() {
-    let (mut profile, raw_profile_payload) = parse_json_response::<ProfileMetadataResponse>(
-      preferred,
-      "invalid /v1/servers/:serverId/profile payload",
-    )
-    .await?;
-
-    if profile.allowed_minecraft_versions.is_empty() {
-      profile.allowed_minecraft_versions = vec![profile.minecraft_version.clone()];
-    }
-
-    verify_profile_signature(state, &legacy_server_url, &profile, &raw_profile_payload)?;
-    return Ok(profile);
-  }
-
-  if preferred.status() != reqwest::StatusCode::NOT_FOUND {
+  let profile_path = "/v1/launcher/profile/active";
+  let response = signed_request(state, &api_base, Method::GET, profile_path, None)
+    .await
+    .map_err(LauncherError::Network)?;
+  if !response.status().is_success() {
     return Err(LauncherError::Network(
-      preferred
+      response
         .text()
         .await
-        .unwrap_or_else(|_| "Failed to fetch server profile metadata".to_string()),
-    ));
-  }
-
-  let fallback = state.http.get(&direct_profile_url).send().await?;
-  if !fallback.status().is_success() {
-    return Err(LauncherError::Network(
-      fallback
-        .text()
-        .await
-        .unwrap_or_else(|_| "Failed to fetch profile metadata".to_string()),
+        .unwrap_or_else(|_| "Failed to fetch active profile metadata".to_string()),
     ));
   }
 
   let (mut profile, raw_profile_payload) = parse_json_response::<ProfileMetadataResponse>(
-    fallback,
-    "invalid /v1/profile payload",
+    response,
+    "invalid /v1/launcher/profile/active payload",
   )
   .await?;
 
@@ -115,22 +90,23 @@ pub async fn fetch_profile_metadata(
     profile.allowed_minecraft_versions = vec![profile.minecraft_version.clone()];
   }
 
-  verify_profile_signature(state, &direct_profile_url, &profile, &raw_profile_payload)?;
+  verify_profile_signature(
+    state,
+    format!("{api_base}{profile_path}").as_str(),
+    &profile,
+    &raw_profile_payload,
+  )?;
   Ok(profile)
 }
 
 pub async fn fetch_remote_lock(state: &AppState, server_id: &str) -> LauncherResult<ProfileLock> {
   let cache_key = remote_lock_cache_key(state, server_id);
-  let fetch_result = if let Some(lock_url) = configured_lock_url(state) {
-    fetch_lockfile(state, &lock_url).await
-  } else {
-    match fetch_profile_metadata(state, server_id).await {
-      Ok(profile) => {
-        let normalized_lock_url = normalize_remote_lock_url(&profile.lock_url);
-        fetch_lockfile(state, &normalized_lock_url).await
-      }
-      Err(error) => Err(error),
+  let fetch_result = match fetch_profile_metadata(state, server_id).await {
+    Ok(profile) => {
+      let api_base = api_mode_base(state).map_err(LauncherError::Config)?;
+      fetch_active_lockfile(state, &api_base, profile.version).await
     }
+    Err(error) => Err(error),
   };
 
   match fetch_result {
@@ -390,42 +366,8 @@ fn lock_signature_headers(response: &reqwest::Response) -> LockSignatureHeaders 
 }
 
 fn remote_lock_cache_key(state: &AppState, server_id: &str) -> String {
-  let source = configured_lock_url(state)
-    .or_else(|| configured_api_base(state))
-    .unwrap_or_default();
+  let source = api_mode_base(state).unwrap_or_default();
   format!("{server_id}|{source}")
-}
-
-fn configured_lock_url(state: &AppState) -> Option<String> {
-  let from_settings = state.settings.lock().profile_lock_url.clone();
-  normalize(from_settings).or_else(|| normalize(state.config.profile_lock_url.clone()))
-}
-
-fn configured_api_base(state: &AppState) -> Option<String> {
-  let from_settings = state.settings.lock().api_base_url.clone();
-  normalize_api_base(from_settings).or_else(|| normalize_api_base(state.config.api_base_url.clone()))
-}
-
-fn normalize(value: Option<String>) -> Option<String> {
-  value.map(|raw| raw.trim().to_string()).filter(|raw| !raw.is_empty())
-}
-
-fn normalize_api_base(value: Option<String>) -> Option<String> {
-  normalize(value).map(|raw| raw.trim_end_matches('/').to_string())
-}
-
-fn normalize_remote_lock_url(lock_url: &str) -> String {
-  let Ok(mut parsed) = Url::parse(lock_url) else {
-    return lock_url.to_string();
-  };
-
-  let host = parsed.host_str().unwrap_or_default();
-  if parsed.scheme() == "http" && !is_loopback(host) {
-    let _ = parsed.set_scheme("https");
-    return parsed.to_string();
-  }
-
-  lock_url.to_string()
 }
 
 fn signature_required(url: &str) -> bool {

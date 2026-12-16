@@ -18,6 +18,10 @@ export type WorkspaceView =
 export interface AppSettings {
   selectedLauncherId: string | null;
   customLauncherPath: string | null;
+  selectedServerId: string | null;
+  selectedServerSlug: string | null;
+  selectedServerName: string | null;
+  selectedServerAddress: string | null;
   apiBaseUrl: string | null;
   profileLockUrl: string | null;
   pairingCode: string | null;
@@ -25,6 +29,36 @@ export interface AppSettings {
   wizardCompleted: boolean;
   minecraftRootOverride: string | null;
   onboardingVersion: number | null;
+}
+
+export interface LauncherAccountUser {
+  id: string;
+  email: string;
+  name: string;
+  username: string | null;
+  displayUsername: string | null;
+  image: string | null;
+}
+
+export interface LauncherAccountServer {
+  id: string;
+  slug: string;
+  name: string;
+  address: string;
+  selected?: boolean;
+}
+
+export interface LauncherAccountSession {
+  authenticated: boolean;
+  installationId: string;
+  tokenId: string;
+  user: LauncherAccountUser;
+  selectedServer: LauncherAccountServer;
+}
+
+export interface LauncherAccountServersResponse {
+  selectedServerSlug: string;
+  servers: LauncherAccountServer[];
 }
 
 export interface LauncherCandidate {

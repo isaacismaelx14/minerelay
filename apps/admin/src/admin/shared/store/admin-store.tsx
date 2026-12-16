@@ -56,6 +56,7 @@ import {
 } from "@/admin/shared/domain/admin-form";
 import {
   getAdminPathForView,
+  getServerSlugForPath,
   type AdminView,
 } from "@/admin/shared/domain/admin-view";
 import {
@@ -379,7 +380,11 @@ export function AdminStoreProvider({
   const setView = useCallback(
     (nextView: AdminView) => {
       setCurrentView(nextView);
-      const nextPath = getAdminPathForView(nextView);
+      const currentPath =
+        typeof window !== "undefined" ? window.location.pathname : null;
+      const nextPath = getAdminPathForView(nextView, {
+        serverSlug: getServerSlugForPath(currentPath),
+      });
       if (
         typeof window !== "undefined" &&
         window.location.pathname === nextPath
@@ -1068,7 +1073,7 @@ export function AdminStoreProvider({
 
   const logout = useCallback(async () => {
     try {
-      await authFetch("/v1/admin/auth/logout", { method: "POST" });
+      await authFetch("/v1/auth/sign-out", { method: "POST" });
     } finally {
       clearAdminSession();
       window.location.href = "/login";

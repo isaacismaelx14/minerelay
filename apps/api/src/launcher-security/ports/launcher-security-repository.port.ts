@@ -16,6 +16,9 @@ export interface LauncherSecurityRepositoryPort {
     codeHash: string;
     expiresAt: Date;
     issuedBy: string | null;
+    issuedByUserId?: string | null;
+    targetUserId?: string | null;
+    serverId?: string | null;
   }): Promise<PairingClaimRecord>;
   listPairingClaims(limit: number): Promise<PairingClaimRecord[]>;
   revokePairingClaim(id: string, now: Date): Promise<boolean>;
@@ -69,15 +72,42 @@ export interface LauncherSecurityRepositoryPort {
     installationId: string;
     publicKeyBase64: string;
     userAgentHash: string;
+    userId?: string | null;
+    serverId?: string | null;
     expiresAt: Date;
   }): Promise<void>;
   findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
   extendSession(sessionId: string, expiresAt: Date): Promise<void>;
+  updateSessionServer(input: {
+    sessionId: string;
+    installationId: string;
+    userId: string;
+    serverId: string;
+  }): Promise<boolean>;
+  revokeSession(sessionId: string, now: Date): Promise<boolean>;
   createNonce(input: {
     id: string;
     sessionId: string;
     nonce: string;
     expiresAt: Date;
+  }): Promise<boolean>;
+  findInstallationBindingByInstallationId(installationId: string): Promise<{
+    installationId: string;
+    userId: string;
+    serverId: string;
+    issuedByUserId: string | null;
+  } | null>;
+  hasPlayerAccess(userId: string, serverId: string): Promise<boolean>;
+  upsertInstallationBinding(input: {
+    installationId: string;
+    userId: string;
+    serverId: string;
+    issuedByUserId?: string | null;
+  }): Promise<void>;
+  updateInstallationBindingServer(input: {
+    installationId: string;
+    userId: string;
+    serverId: string;
   }): Promise<boolean>;
 
   resetTrust(now: Date): Promise<void>;

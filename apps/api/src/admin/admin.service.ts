@@ -12,7 +12,6 @@ import {
   UpdateExarotonSettingsDto,
   UpdateSettingsDto,
 } from './admin.dto';
-import { AdminAuthContextService } from './auth/admin-auth-context.service';
 import { AdminExarotonContextService } from './exaroton/admin-exaroton-context.service';
 import { AdminLauncherPairingContextService } from './launcher/admin-launcher-pairing-context.service';
 import { AdminMediaContextService } from './media/admin-media-context.service';
@@ -23,7 +22,6 @@ import { AdminSettingsContextService } from './settings/admin-settings-context.s
 @Injectable()
 export class AdminService {
   constructor(
-    private readonly auth: AdminAuthContextService,
     private readonly settings: AdminSettingsContextService,
     private readonly exaroton: AdminExarotonContextService,
     private readonly launcherPairing: AdminLauncherPairingContextService,
@@ -31,22 +29,6 @@ export class AdminService {
     private readonly publish: AdminPublishContextService,
     private readonly media: AdminMediaContextService,
   ) {}
-
-  login(password: string, request: Request, response: Response) {
-    return this.auth.login(password, request, response);
-  }
-
-  refresh(request: Request, response: Response) {
-    return this.auth.refresh(request, response);
-  }
-
-  logout(request: Request, response: Response) {
-    return this.auth.logout(request, response);
-  }
-
-  authenticateRequest(request: Request): Promise<boolean> {
-    return this.auth.authenticateRequest(request);
-  }
 
   getBootstrap(includeLoaders = false) {
     return this.settings.getBootstrap(includeLoaders);

@@ -42,6 +42,14 @@ pub fn allowed_versions(metadata: Option<&ProfileMetadataResponse>, fallback: &s
 
 pub fn effective_server_id(state: &AppState, requested: &str) -> String {
   sanitize_server_id(requested)
+    .or_else(|| {
+      state
+        .settings
+        .lock()
+        .selected_server_id
+        .as_ref()
+        .and_then(|value| sanitize_server_id(value))
+    })
     .or_else(|| sanitize_server_id(&state.config.server_id))
     .unwrap_or_else(|| "mvl".to_string())
 }

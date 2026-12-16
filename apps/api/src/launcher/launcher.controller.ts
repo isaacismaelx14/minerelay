@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  ParseIntPipe,
   Post,
   Req,
   Res,
@@ -9,11 +11,16 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { LauncherPublic } from './launcher-auth.decorator';
+import {
+  CurrentLauncherSession,
+  LauncherPublic,
+  type LauncherSessionContext,
+} from './launcher-auth.decorator';
 import { LauncherAuthGuard } from './launcher-auth.guard';
 import {
   LauncherAuthEnrollDto,
   LauncherAuthSessionDto,
+  LauncherSelectServerDto,
   LauncherServerActionDto,
 } from './launcher.dto';
 import { LauncherService } from './launcher.service';
@@ -41,6 +48,72 @@ export class LauncherController {
   @LauncherPublic()
   enroll(@Body() payload: LauncherAuthEnrollDto) {
     return this.launcherService.enrollInstallation(payload);
+  }
+
+  @Get('/account/session')
+  accountSession(@CurrentLauncherSession() session: LauncherSessionContext) {
+    return this.launcherService.getLauncherAccountSession(session);
+  }
+
+  @Get('/account/servers')
+  accountServers(@CurrentLauncherSession() session: LauncherSessionContext) {
+    return this.launcherService.listLauncherAccountServers(session);
+  }
+
+  @Post('/account/select-server')
+  selectAccountServer(
+    @CurrentLauncherSession() session: LauncherSessionContext,
+    @Body() payload: LauncherSelectServerDto,
+  ) {
+    return this.launcherService.selectLauncherAccountServer(session, payload);
+  }
+
+  @Post('/account/logout')
+  logoutAccount(@CurrentLauncherSession() session: LauncherSessionContext) {
+    return this.launcherService.logoutLauncherAccount(session);
+  }
+
+  @Get('/profile/active')
+  activeProfile(
+    @CurrentLauncherSession() session: LauncherSessionContext,
+    @Req() request: Request,
+  ) {
+    return this.launcherService.getActiveProfile(
+      session,
+      this.resolveRequestOrigin(request),
+    );
+  }
+
+  @Get('/locks/active/:version')
+  async activeLock(
+    @CurrentLauncherSession() session: LauncherSessionContext,
+    @Param('version', ParseIntPipe) version: number,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.launcherService
+      .getActiveLock(session, version)
+      .then((result) => {
+        if (result.signature) {
+          response.setHeader('x-mvl-signature', result.signature);
+        }
+        if (result.signatureAlgorithm) {
+          response.setHeader(
+            'x-mvl-signature-algorithm',
+            result.signatureAlgorithm,
+          );
+        }
+        if (result.signatureKeyId) {
+          response.setHeader('x-mvl-signature-key-id', result.signatureKeyId);
+        }
+        if (result.signatureInput) {
+          response.setHeader('x-mvl-signature-input', result.signatureInput);
+        }
+        if (result.signedAt) {
+          response.setHeader('x-mvl-signed-at', result.signedAt);
+        }
+
+        return result.lock;
+      });
   }
 
   @Get('/server/status')
@@ -114,5 +187,19 @@ export class LauncherController {
       });
       cleanup();
     }
+  }
+
+  private resolveRequestOrigin(request: Request): string {
+    const host = request.get('host') ?? 'localhost:3000';
+    const forwardedProto = request
+      .get('x-forwarded-proto')
+      ?.split(',')[0]
+      ?.trim()
+      ?.toLowerCase();
+    const protocol =
+      forwardedProto === 'https' || forwardedProto === 'http'
+        ? forwardedProto
+        : request.protocol;
+    return `${protocol}://${host}`;
   }
 }

@@ -5,7 +5,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { SyncPlan } from "@minerelay/shared";
 
-const SERVER_ID = import.meta.env.VITE_SERVER_ID ?? "mvl";
+const LEGACY_SERVER_ID = import.meta.env.VITE_SERVER_ID ?? "mvl";
 const APP_NAME = import.meta.env.VITE_APP_NAME ?? "MineRelay";
 const BUNDLED_APP_VERSION = __APP_VERSION__;
 const LAUNCHER_STREAM_RETRY_DELAY_MS = 30_000;
@@ -31,6 +31,9 @@ import {
   type WorkspaceView,
   type AppSettings,
   type LauncherCandidate,
+  type LauncherAccountServer,
+  type LauncherAccountServersResponse,
+  type LauncherAccountSession,
   type LauncherDetectionResult,
   type SyncProgressEvent,
   type InstanceState,
@@ -62,9 +65,6 @@ import {
   formatTime,
   formatDateTime,
   onboardingRequired,
-  normalizeApiBaseUrl,
-  normalizeProfileLockUrl,
-  normalizeSecureUrl,
   ONBOARDING_VERSION,
   formatLauncherUpdateCommandError,
 } from "../utils";
@@ -144,6 +144,13 @@ export function useAppCore() {
   >(null);
   const [launcherServerControls, setLauncherServerControls] =
     useState<LauncherServerControlsState | null>(null);
+  const [launcherAccountSession, setLauncherAccountSession] =
+    useState<LauncherAccountSession | null>(null);
+  const [launcherAccountServers, setLauncherAccountServers] = useState<
+    LauncherAccountServer[]
+  >([]);
+  const [waitingForLauncherPairLink, setWaitingForLauncherPairLink] =
+    useState(false);
   const [isServerActionBusy, setIsServerActionBusy] = useState(false);
   const [launcherStreamStatus, setLauncherStreamStatus] = useState<
     "connected" | "retrying" | "disconnected"
@@ -174,11 +181,6 @@ export function useAppCore() {
     useState<FabricRuntimeStatus | null>(null);
   const [wizardSyncing, setWizardSyncing] = useState(false);
 
-  const [profileSourceDraft, setProfileSourceDraft] = useState({
-    apiBaseUrl: "",
-    profileLockUrl: "",
-    pairingCode: "",
-  });
   const [probePlaying, setProbePlaying] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [brokenLogoUrls, setBrokenLogoUrls] = useState<Record<string, true>>(
@@ -270,6 +272,24 @@ export function useAppCore() {
     [actionBusy],
   );
 
+  const activeServerId = useMemo(
+    () =>
+      settings?.selectedServerId ??
+      launcherAccountSession?.selectedServer.id ??
+      "",
+    [launcherAccountSession?.selectedServer.id, settings?.selectedServerId],
+  );
+
+  const requireActiveServerId = useCallback(() => {
+    const serverId = activeServerId.trim();
+    if (!serverId) {
+      throw new Error(
+        "Login required. Sign in in browser and select a playable server.",
+      );
+    }
+    return serverId;
+  }, [activeServerId]);
+
   const progressPercent = useMemo(() => {
     if (sync.totalBytes <= 0) {
       return 0;
@@ -292,12 +312,7 @@ export function useAppCore() {
       ? `${bytesToHuman(sync.completedBytes)} / --`
       : "0 B / --";
 
-  const isApiSourceMode = useMemo(() => {
-    if (!settings?.apiBaseUrl) {
-      return false;
-    }
-    return !settings.profileLockUrl;
-  }, [settings?.apiBaseUrl, settings?.profileLockUrl]);
+  const isApiSourceMode = Boolean(launcherAccountSession?.authenticated);
 
   const hasFancyMenuMod = catalog?.fancyMenuPresent ?? false;
   const fancyMenuMode = catalog?.fancyMenuMode ?? "simple";
@@ -307,7 +322,15 @@ export function useAppCore() {
   const isPlaying = sessionStatus.phase === "playing";
   const compactPlaying = sessionActive;
   const serverInitial =
-    (catalog?.serverName ?? SERVER_ID).trim().charAt(0).toUpperCase() || "S";
+    (
+      catalog?.serverName ??
+      settings?.selectedServerName ??
+      launcherAccountSession?.selectedServer.name ??
+      LEGACY_SERVER_ID
+    )
+      .trim()
+      .charAt(0)
+      .toUpperCase() || "S";
 
   const markLogoAsBroken = useCallback((url?: string) => {
     if (!url) {
@@ -493,11 +516,6 @@ export function useAppCore() {
       settingsPayload: next,
     });
     setSettings(persisted);
-    setProfileSourceDraft({
-      apiBaseUrl: persisted.apiBaseUrl ?? "",
-      profileLockUrl: persisted.profileLockUrl ?? "",
-      pairingCode: persisted.pairingCode ?? "",
-    });
   }, []);
 
   const loadSettingsAndLaunchers = useCallback(async () => {
@@ -521,11 +539,6 @@ export function useAppCore() {
       await saveSettings(merged);
     } else {
       setSettings(merged);
-      setProfileSourceDraft({
-        apiBaseUrl: merged.apiBaseUrl ?? "",
-        profileLockUrl: merged.profileLockUrl ?? "",
-        pairingCode: merged.pairingCode ?? "",
-      });
     }
 
     setLaunchers(detected);
@@ -536,6 +549,32 @@ export function useAppCore() {
     const status = await invoke<GameSessionStatus>("session_status_get");
     setSessionStatus(status);
     return status;
+  }, []);
+
+  const refreshLauncherAccountSession = useCallback(async () => {
+    try {
+      const session = await invoke<LauncherAccountSession>(
+        "launcher_account_session_get",
+      );
+      setLauncherAccountSession(session);
+      return session;
+    } catch {
+      setLauncherAccountSession(null);
+      return null;
+    }
+  }, []);
+
+  const refreshLauncherAccountServers = useCallback(async () => {
+    try {
+      const payload = await invoke<LauncherAccountServersResponse>(
+        "launcher_account_servers_get",
+      );
+      setLauncherAccountServers(payload.servers ?? []);
+      return payload.servers ?? [];
+    } catch {
+      setLauncherAccountServers([]);
+      return [];
+    }
   }, []);
 
   const refreshLauncherServerControls = useCallback(async () => {
@@ -749,13 +788,14 @@ export function useAppCore() {
   ]);
 
   const refreshVersionReadiness = useCallback(async () => {
+    const serverId = requireActiveServerId();
     const readiness = await invoke<VersionReadiness>(
       "instance_check_version_readiness",
-      { serverId: SERVER_ID },
+      { serverId },
     );
     setVersionReadiness(readiness);
     return readiness;
-  }, []);
+  }, [requireActiveServerId]);
 
   const fallbackVersionReadiness = useCallback(
     (guidance: string): VersionReadiness => ({
@@ -778,13 +818,14 @@ export function useAppCore() {
   );
 
   const refreshDashboardState = useCallback(async () => {
+    const serverId = requireActiveServerId();
     const [instanceState, readiness, snapshot] = await Promise.all([
-      invoke<InstanceState>("instance_get_state", { serverId: SERVER_ID }),
+      invoke<InstanceState>("instance_get_state", { serverId }),
       invoke<VersionReadiness>("instance_check_version_readiness", {
-        serverId: SERVER_ID,
+        serverId,
       }),
       invoke<CatalogSnapshot>("profile_catalog_snapshot", {
-        serverId: SERVER_ID,
+        serverId,
       }),
     ]);
 
@@ -794,7 +835,7 @@ export function useAppCore() {
 
     if (snapshot.hasUpdates) {
       const syncPlan = await invoke<SyncPlan>("sync_plan", {
-        serverId: SERVER_ID,
+        serverId,
       });
       setPlan(syncPlan);
     } else {
@@ -806,7 +847,7 @@ export function useAppCore() {
     setNextCheckAt(null);
 
     return snapshot;
-  }, []);
+  }, [requireActiveServerId]);
 
   const executeSyncApply = useCallback(
     async (options?: SyncApplyOptions) => {
@@ -825,8 +866,9 @@ export function useAppCore() {
         speedBps: 0,
       });
 
+      const serverId = requireActiveServerId();
       const response = await invoke<SyncApplyResponse>("sync_apply", {
-        serverId: SERVER_ID,
+        serverId,
       });
 
       if (response.modUpdatesDownloaded > 0) {
@@ -839,7 +881,7 @@ export function useAppCore() {
 
       return response;
     },
-    [sessionActive],
+    [requireActiveServerId, sessionActive],
   );
 
   const installLauncherUpdate = useCallback(
@@ -1041,24 +1083,26 @@ export function useAppCore() {
     await runLockedAction("disk:checkConflicts", async () => {
       setError(null);
       setFixConflictsResult(null);
+      const serverId = requireActiveServerId();
       const report = await invoke<DiskConflictReport>(
         "sync_check_disk_conflicts",
         {
-          serverId: SERVER_ID,
+          serverId,
           minecraftDir: sessionStatus.liveMinecraftDir ?? undefined,
         },
       );
       setDiskConflictReport(report);
     });
-  }, [runLockedAction, SERVER_ID, sessionStatus.liveMinecraftDir]);
+  }, [requireActiveServerId, runLockedAction, sessionStatus.liveMinecraftDir]);
 
   const fixDiskConflicts = useCallback(async () => {
     await runLockedAction("disk:fixConflicts", async () => {
       setError(null);
+      const serverId = requireActiveServerId();
       const result = await invoke<FixConflictsResult>(
         "sync_fix_disk_conflicts",
         {
-          serverId: SERVER_ID,
+          serverId,
           minecraftDir: sessionStatus.liveMinecraftDir ?? undefined,
         },
       );
@@ -1069,9 +1113,9 @@ export function useAppCore() {
       }
     });
   }, [
+    requireActiveServerId,
     runLockedAction,
     runSyncCycle,
-    SERVER_ID,
     sessionStatus.liveMinecraftDir,
   ]);
 
@@ -1143,8 +1187,15 @@ export function useAppCore() {
       const loaded = await loadSettingsAndLaunchers();
       await refreshPerformanceProfile();
       await refreshSessionStatus();
+      const accountSession = await refreshLauncherAccountSession();
+      await refreshLauncherAccountServers();
 
-      if (onboardingRequired(loaded.settings)) {
+      const hasSelectedServer = Boolean(
+        loaded.settings.selectedServerId?.trim() ||
+        accountSession?.selectedServer.id,
+      );
+
+      if (onboardingRequired(loaded.settings) || !hasSelectedServer) {
         if (isCompactWindow) {
           await invoke("app_open_setup_window");
         }
@@ -1163,6 +1214,8 @@ export function useAppCore() {
   }, [
     isCompactWindow,
     loadSettingsAndLaunchers,
+    refreshLauncherAccountServers,
+    refreshLauncherAccountSession,
     refreshPerformanceProfile,
     refreshSessionStatus,
     runSyncCycle,
@@ -1193,18 +1246,19 @@ export function useAppCore() {
         }),
         await listen<AppSettings>("settings://updated", (event) => {
           setSettings(event.payload);
-          setProfileSourceDraft({
-            apiBaseUrl: event.payload.apiBaseUrl ?? "",
-            profileLockUrl: event.payload.profileLockUrl ?? "",
-            pairingCode: event.payload.pairingCode ?? "",
-          });
-          void refreshDashboardState();
-          void refreshVersionReadiness().catch((cause) => {
-            const message =
-              cause instanceof Error ? cause.message : String(cause);
-            setVersionReadiness(fallbackVersionReadiness(message));
-            setError(message);
-          });
+          if (event.payload.selectedServerId?.trim()) {
+            void refreshDashboardState();
+            void refreshVersionReadiness().catch((cause) => {
+              const message =
+                cause instanceof Error ? cause.message : String(cause);
+              setVersionReadiness(fallbackVersionReadiness(message));
+              setError(message);
+            });
+          } else {
+            setCatalog(null);
+            setPlan(null);
+            setVersionReadiness(null);
+          }
         }),
         await listen<LauncherServerStatus>(
           "launcher-server://status",
@@ -1424,59 +1478,49 @@ export function useAppCore() {
   }, [activeView, wizardActive]);
 
   const beginWizardPathsStep = useCallback(
-    async (
-      draftOverride?: Partial<{
-        apiBaseUrl: string;
-        profileLockUrl: string;
-        pairingCode: string;
-      }>,
-    ) => {
+    async (sessionOverride?: LauncherAccountSession | null) => {
       await runLockedAction("wizard:beginPaths", async () => {
         if (!settings) {
           return;
         }
 
-        const effectiveDraft = {
-          apiBaseUrl:
-            draftOverride?.apiBaseUrl ?? profileSourceDraft.apiBaseUrl,
-          profileLockUrl:
-            draftOverride?.profileLockUrl ?? profileSourceDraft.profileLockUrl,
-          pairingCode:
-            draftOverride?.pairingCode ?? profileSourceDraft.pairingCode,
-        };
-
-        const apiBaseUrl = normalizeApiBaseUrl(effectiveDraft.apiBaseUrl);
-        if (!apiBaseUrl) {
+        const accountSession =
+          sessionOverride ?? (await refreshLauncherAccountSession());
+        if (!accountSession?.authenticated) {
+          setWaitingForLauncherPairLink(true);
           setError(
-            "API base URL must be a valid https URL (or localhost http for development).",
+            "Sign in in browser first. Click the button below and complete /launcher/connect.",
           );
           return;
         }
-        const profileLockInput = effectiveDraft.profileLockUrl.trim();
-        const profileLockUrl = normalizeProfileLockUrl(profileLockInput);
-        if (profileLockInput && !profileLockUrl) {
-          setError(
-            "Profile lock URL must be a valid https URL (or localhost http for development).",
-          );
+
+        const selectedServer = accountSession.selectedServer;
+        if (!selectedServer?.id) {
+          setError("Select a server in browser before continuing setup.");
           return;
         }
 
         const next: AppSettings = {
           ...settings,
-          apiBaseUrl,
-          profileLockUrl: profileLockUrl || null,
-          pairingCode: effectiveDraft.pairingCode.trim() || null,
+          selectedServerId: selectedServer.id,
+          selectedServerSlug: selectedServer.slug,
+          selectedServerName: selectedServer.name,
+          selectedServerAddress: selectedServer.address,
+          apiBaseUrl: null,
+          profileLockUrl: null,
+          pairingCode: null,
         };
 
         await saveSettings(next);
+        await refreshLauncherAccountServers();
+        setWaitingForLauncherPairLink(false);
         setWizardStep("paths");
         await startWizardDetection();
       });
     },
     [
-      profileSourceDraft.apiBaseUrl,
-      profileSourceDraft.profileLockUrl,
-      profileSourceDraft.pairingCode,
+      refreshLauncherAccountServers,
+      refreshLauncherAccountSession,
       runLockedAction,
       saveSettings,
       settings,
@@ -1489,27 +1533,19 @@ export function useAppCore() {
 
     void listen<PairingLinkAppliedEvent>(
       "launcher://pairing-link-applied",
-      (event) => {
-        const normalizedApiBase = normalizeApiBaseUrl(
-          event.payload.apiBaseUrl ?? "",
-        );
+      (_event) => {
+        void refreshLauncherAccountSession().then((session) => {
+          if (!session?.authenticated) {
+            return;
+          }
 
-        if (normalizedApiBase) {
-          setProfileSourceDraft((current) => ({
-            ...current,
-            apiBaseUrl: normalizedApiBase,
-          }));
-        }
-
-        if (
-          isSetupWindow &&
-          wizardActive &&
-          wizardStep === "source" &&
-          normalizedApiBase
-        ) {
-          setHint("Pairing link received. Continuing setup automatically.");
-          void beginWizardPathsStep({ apiBaseUrl: normalizedApiBase });
-        }
+          setWaitingForLauncherPairLink(false);
+          void refreshLauncherAccountServers();
+          if (isSetupWindow && wizardActive && wizardStep === "source") {
+            setHint("Pairing link received. Continuing setup automatically.");
+            void beginWizardPathsStep(session);
+          }
+        });
       },
     ).then((off) => {
       stopPairingListener = off;
@@ -1518,7 +1554,15 @@ export function useAppCore() {
     return () => {
       stopPairingListener?.();
     };
-  }, [beginWizardPathsStep, isSetupWindow, setHint, wizardActive, wizardStep]);
+  }, [
+    beginWizardPathsStep,
+    isSetupWindow,
+    refreshLauncherAccountServers,
+    refreshLauncherAccountSession,
+    setHint,
+    wizardActive,
+    wizardStep,
+  ]);
 
   const pickWizardManualLauncherPath = useCallback(async () => {
     await runLockedAction("wizard:pickLauncherPath", async () => {
@@ -1609,9 +1653,10 @@ export function useAppCore() {
     await runLockedAction("wizard:installRuntime", async () => {
       try {
         setError(null);
+        const serverId = requireActiveServerId();
         const installed = await invoke<FabricRuntimeStatus>(
           "runtime_ensure_fabric",
-          { serverId: SERVER_ID },
+          { serverId },
         );
         setWizardRuntimeStatus(installed);
         await refreshVersionReadiness();
@@ -1621,7 +1666,12 @@ export function useAppCore() {
         setError(message);
       }
     });
-  }, [fallbackVersionReadiness, refreshVersionReadiness, runLockedAction]);
+  }, [
+    fallbackVersionReadiness,
+    refreshVersionReadiness,
+    requireActiveServerId,
+    runLockedAction,
+  ]);
 
   const continueWizardSyncStep = useCallback(async () => {
     await runLockedAction("wizard:continueSync", async () => {
@@ -1721,8 +1771,9 @@ export function useAppCore() {
       try {
         setError(null);
         setHint(null);
+        const serverId = requireActiveServerId();
         const result = await invoke<OpenLauncherResponse>("launcher_open", {
-          serverId: SERVER_ID,
+          serverId,
         });
 
         if (result.session) {
@@ -1744,7 +1795,7 @@ export function useAppCore() {
         setError(cause instanceof Error ? cause.message : String(cause));
       }
     });
-  }, [compactPlaying, isSyncing, runLockedAction]);
+  }, [compactPlaying, isSyncing, requireActiveServerId, runLockedAction]);
 
   const updateLauncherSelection = useCallback(
     async (value: string) => {
@@ -1757,12 +1808,13 @@ export function useAppCore() {
 
       // Re-run bootstrap so the new launcher gets the instance files it needs.
       try {
-        await invoke("runtime_ensure_fabric", { serverId: SERVER_ID });
+        const serverId = requireActiveServerId();
+        await invoke("runtime_ensure_fabric", { serverId });
       } catch {
         // Best-effort — don't surface bootstrap errors here.
       }
     },
-    [saveSettings, settings],
+    [requireActiveServerId, saveSettings, settings],
   );
 
   const updateCustomPath = useCallback(
@@ -1819,55 +1871,132 @@ export function useAppCore() {
     });
   }, [runLockedAction, saveSettings, settings]);
 
-  const saveProfileSource = useCallback(async () => {
-    await runLockedAction("source:save", async () => {
-      if (!settings) {
-        return;
+  const openLauncherBrowserLogin = useCallback(async () => {
+    await runLockedAction("launcher:browserLogin", async () => {
+      try {
+        setError(null);
+        const url = await invoke<string>("launcher_account_open_browser_login");
+        setWaitingForLauncherPairLink(true);
+        setHint(`Browser opened: ${url}`);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
       }
-
-      const apiBaseUrl = normalizeApiBaseUrl(profileSourceDraft.apiBaseUrl);
-      if (!apiBaseUrl) {
-        setError(
-          "API base URL must be a valid https URL (or localhost http for development).",
-        );
-        return;
-      }
-      const profileLockInput = profileSourceDraft.profileLockUrl.trim();
-      const profileLockUrl = normalizeProfileLockUrl(profileLockInput);
-      if (profileLockInput && !profileLockUrl) {
-        setError(
-          "Profile lock URL must be a valid https URL (or localhost http for development).",
-        );
-        return;
-      }
-
-      const next: AppSettings = {
-        ...settings,
-        apiBaseUrl,
-        profileLockUrl: profileLockUrl || null,
-        pairingCode: profileSourceDraft.pairingCode.trim() || null,
-      };
-
-      await saveSettings(next);
-      await runSyncCycle(false);
-      await refreshLauncherServerControls();
-      setHint("Profile source settings saved.");
     });
-  }, [
-    profileSourceDraft.apiBaseUrl,
-    profileSourceDraft.profileLockUrl,
-    profileSourceDraft.pairingCode,
-    runLockedAction,
-    runSyncCycle,
-    refreshLauncherServerControls,
-    saveSettings,
-    settings,
-  ]);
+  }, [runLockedAction]);
+
+  const applyLauncherPairLink = useCallback(
+    async (rawUrl: string) => {
+      await runLockedAction("launcher:applyPairLink", async () => {
+        const link = rawUrl.trim();
+        if (!link) {
+          setError("Paste a minerelay://pair link first.");
+          return;
+        }
+
+        try {
+          setError(null);
+          const handled = await invoke<boolean>("launcher_pairing_apply_link", {
+            url: link,
+          });
+
+          if (!handled) {
+            setError("That URL is not a valid minerelay://pair link.");
+            return;
+          }
+
+          setWaitingForLauncherPairLink(false);
+          const session = await invoke<LauncherAccountSession>(
+            "launcher_account_session_get",
+          );
+          setLauncherAccountSession(session);
+          if (!session?.authenticated) {
+            setError(
+              "Pairing link was applied but launcher session is still unavailable.",
+            );
+            return;
+          }
+
+          await refreshLauncherAccountServers();
+          if (isSetupWindow && wizardActive && wizardStep === "source") {
+            setHint("Pairing link applied. Continuing setup.");
+            await beginWizardPathsStep(session);
+          } else {
+            setHint("Pairing link applied.");
+          }
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : String(cause));
+        }
+      });
+    },
+    [
+      beginWizardPathsStep,
+      isSetupWindow,
+      refreshLauncherAccountServers,
+      runLockedAction,
+      setLauncherAccountSession,
+      wizardActive,
+      wizardStep,
+    ],
+  );
+
+  const selectLauncherServer = useCallback(
+    async (serverSlug: string) => {
+      await runLockedAction("launcher:selectServer", async () => {
+        try {
+          setError(null);
+          const selected = await invoke<LauncherAccountServer>(
+            "launcher_account_select_server",
+            { serverSlug },
+          );
+          setLauncherAccountSession((current) =>
+            current
+              ? {
+                  ...current,
+                  selectedServer: selected,
+                }
+              : current,
+          );
+          await refreshLauncherAccountServers();
+          await runSyncCycle(false);
+          await refreshLauncherServerControls();
+          setHint(`Selected server: ${selected.name}`);
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : String(cause));
+        }
+      });
+    },
+    [
+      refreshLauncherAccountServers,
+      refreshLauncherServerControls,
+      runLockedAction,
+      runSyncCycle,
+    ],
+  );
+
+  const logoutLauncherAccount = useCallback(async () => {
+    await runLockedAction("launcher:logout", async () => {
+      try {
+        await invoke("launcher_account_logout");
+        setLauncherAccountSession(null);
+        setLauncherAccountServers([]);
+        setLauncherServerControls(null);
+        setCatalog(null);
+        setPlan(null);
+        setVersionReadiness(null);
+        setWaitingForLauncherPairLink(false);
+        setHint("Logged out from launcher account session.");
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      }
+    });
+  }, [runLockedAction]);
 
   const sourceLabel =
-    settings?.apiBaseUrl ??
-    settings?.profileLockUrl ??
-    "API source not configured";
+    settings?.selectedServerName ??
+    launcherAccountSession?.selectedServer.name ??
+    settings?.selectedServerSlug ??
+    launcherAccountSession?.selectedServer.slug ??
+    "No server selected";
 
   return {
     screen,
@@ -1906,6 +2035,12 @@ export function useAppCore() {
     setLauncherUpdateNotice,
     launcherServerControls,
     setLauncherServerControls,
+    launcherAccountSession,
+    setLauncherAccountSession,
+    launcherAccountServers,
+    setLauncherAccountServers,
+    waitingForLauncherPairLink,
+    setWaitingForLauncherPairLink,
     isServerActionBusy,
     setIsServerActionBusy,
     launcherStreamStatus,
@@ -1940,8 +2075,6 @@ export function useAppCore() {
     setWizardRuntimeStatus,
     wizardSyncing,
     setWizardSyncing,
-    profileSourceDraft,
-    setProfileSourceDraft,
     probePlaying,
     setProbePlaying,
     toasts,
@@ -1966,6 +2099,8 @@ export function useAppCore() {
     saveSettings,
     loadSettingsAndLaunchers,
     refreshSessionStatus,
+    refreshLauncherAccountSession,
+    refreshLauncherAccountServers,
     refreshVersionReadiness,
     refreshDashboardState,
     executeSyncApply,
@@ -1985,12 +2120,16 @@ export function useAppCore() {
     updateCustomPath,
     pickManualLauncherFromSettings,
     pickMinecraftRootFromSettings,
-    saveProfileSource,
+    openLauncherBrowserLogin,
+    applyLauncherPairLink,
+    selectLauncherServer,
+    logoutLauncherAccount,
     beginWizardPathsStep,
     continueWizardRuntimeStep,
     pickWizardManualLauncherPath,
     pickWizardMinecraftRootPath,
     sourceLabel,
+    activeServerId,
     isApiSourceMode,
     isWindows,
     refreshLauncherServerControls,
@@ -2008,7 +2147,7 @@ export function useAppCore() {
     handleCloseModalKeepInBackground,
     handleCloseModalCancel,
     APP_NAME,
-    SERVER_ID,
+    SERVER_ID: activeServerId || LEGACY_SERVER_ID,
     diskConflictReport,
     checkDiskConflicts,
     fixDiskConflicts,

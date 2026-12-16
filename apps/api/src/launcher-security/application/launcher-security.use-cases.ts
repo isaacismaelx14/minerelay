@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -38,7 +39,7 @@ export class LauncherSecurityUseCases implements OnModuleInit {
     private readonly repository: LauncherSecurityRepositoryPort,
   ) {
     this.pairingV2Enabled =
-      (this.config.get<string>('LAUNCHER_PAIRING_V2_ENABLED') ?? 'false')
+      (this.config.get<string>('LAUNCHER_PAIRING_V2_ENABLED') ?? 'true')
         .trim()
         .toLowerCase() === 'true';
 
@@ -66,6 +67,9 @@ export class LauncherSecurityUseCases implements OnModuleInit {
 
   async issuePairingClaim(input: {
     issuedBy?: string;
+    issuedByUserId?: string;
+    targetUserId?: string;
+    serverId?: string;
     apiBaseUrl?: string;
   }): Promise<{
     claimId: string;
@@ -86,6 +90,9 @@ export class LauncherSecurityUseCases implements OnModuleInit {
       codeHash: this.sha256(pairingCode),
       expiresAt,
       issuedBy: input.issuedBy?.trim() || null,
+      issuedByUserId: input.issuedByUserId?.trim() || null,
+      targetUserId: input.targetUserId?.trim() || null,
+      serverId: input.serverId?.trim() || null,
     });
 
     const api = (input.apiBaseUrl ?? '').trim();
@@ -114,6 +121,9 @@ export class LauncherSecurityUseCases implements OnModuleInit {
       expiresAt: entry.expiresAt.toISOString(),
       issuedAt: entry.issuedAt.toISOString(),
       issuedBy: entry.issuedBy,
+      issuedByUserId: entry.issuedByUserId,
+      targetUserId: entry.targetUserId,
+      serverId: entry.serverId,
       consumedAt: entry.consumedAt?.toISOString() ?? null,
       revokedAt: entry.revokedAt?.toISOString() ?? null,
       consumedByInstallationId: entry.consumedByInstallationId,
@@ -281,6 +291,36 @@ export class LauncherSecurityUseCases implements OnModuleInit {
     await this.repository.consumeChallenge(challenge.id, now);
     await this.repository.markTrustedDeviceSeen(installationId, now);
 
+    const binding =
+      await this.repository.findInstallationBindingByInstallationId(
+        installationId,
+      );
+
+    let boundUserId: string | null = null;
+    let boundServerId: string | null = null;
+    if (binding) {
+      const stillAllowed = await this.repository.hasPlayerAccess(
+        binding.userId,
+        binding.serverId,
+      );
+      if (stillAllowed) {
+        boundUserId = binding.userId;
+        boundServerId = binding.serverId;
+      } else {
+        this.audit('installation_binding_access_denied', {
+          installationId,
+          userId: binding.userId,
+          serverId: binding.serverId,
+        });
+      }
+    }
+
+    if (!boundUserId || !boundServerId) {
+      throw new UnauthorizedException(
+        'Launcher installation is not linked to an authenticated server. Pair this device from /launcher/connect.',
+      );
+    }
+
     const token = createOpaqueToken(32);
     const tokenHash = this.sha256(token);
     const tokenId = createOpaqueToken(12);
@@ -293,6 +333,8 @@ export class LauncherSecurityUseCases implements OnModuleInit {
       installationId,
       publicKeyBase64,
       userAgentHash: this.sha256(normalizedUserAgent),
+      userId: boundUserId,
+      serverId: boundServerId,
       expiresAt,
     });
 
@@ -310,17 +352,42 @@ export class LauncherSecurityUseCases implements OnModuleInit {
     method: string;
     pathWithQuery: string;
     body: unknown;
+    rawBody?: string;
     timestampMs: number;
     nonce: string;
     signatureBase64: string;
     userAgent: string;
-  }) {
+  }): Promise<{
+    sessionId: string;
+    installationId: string;
+    userId: string;
+    serverId: string;
+    tokenId: string;
+  }> {
     const now = Date.now();
     const tokenHash = this.sha256(input.bearerToken);
     const session = await this.repository.findSessionByTokenHash(tokenHash);
 
     if (!session || session.revokedAt || session.expiresAt.getTime() <= now) {
       throw new UnauthorizedException('Launcher session expired or invalid');
+    }
+
+    if (!session.userId || !session.serverId) {
+      await this.repository.revokeSession(session.id, new Date(now));
+      throw new UnauthorizedException(
+        'Launcher session is not bound to an authenticated account server',
+      );
+    }
+
+    const stillAllowed = await this.repository.hasPlayerAccess(
+      session.userId,
+      session.serverId,
+    );
+    if (!stillAllowed) {
+      await this.repository.revokeSession(session.id, new Date(now));
+      throw new UnauthorizedException(
+        'Launcher session no longer has server player access',
+      );
     }
 
     const requestUserAgent = input.userAgent.trim();
@@ -351,8 +418,8 @@ export class LauncherSecurityUseCases implements OnModuleInit {
       session.publicKeyBase64,
       'public key',
     );
-    const canonicalBody = this.normalize(input.body ?? {});
-    const message = this.stableStringify({
+
+    const message = JSON.stringify({
       signatureInput: REQUEST_INPUT,
       payload: {
         tokenId: session.tokenId,
@@ -360,7 +427,7 @@ export class LauncherSecurityUseCases implements OnModuleInit {
         path: input.pathWithQuery,
         timestamp: input.timestampMs,
         nonce: input.nonce,
-        body: canonicalBody,
+        body: input.rawBody || '{}',
       },
     });
 
@@ -396,7 +463,66 @@ export class LauncherSecurityUseCases implements OnModuleInit {
       new Date(now + this.sessionTtlMs),
     );
 
-    return { tokenId: session.tokenId };
+    return {
+      sessionId: session.id,
+      installationId: session.installationId,
+      userId: session.userId,
+      serverId: session.serverId,
+      tokenId: session.tokenId,
+    };
+  }
+
+  async switchSessionServer(input: {
+    sessionId: string;
+    installationId: string;
+    userId: string;
+    serverId: string;
+  }) {
+    const hasAccess = await this.repository.hasPlayerAccess(
+      input.userId,
+      input.serverId,
+    );
+    if (!hasAccess) {
+      throw new ForbiddenException(
+        'You no longer have player access to this server.',
+      );
+    }
+
+    const [bindingUpdated, sessionUpdated] = await Promise.all([
+      this.repository.updateInstallationBindingServer({
+        installationId: input.installationId,
+        userId: input.userId,
+        serverId: input.serverId,
+      }),
+      this.repository.updateSessionServer({
+        sessionId: input.sessionId,
+        installationId: input.installationId,
+        userId: input.userId,
+        serverId: input.serverId,
+      }),
+    ]);
+
+    if (!bindingUpdated || !sessionUpdated) {
+      throw new UnauthorizedException(
+        'Launcher session is no longer valid. Sign in again.',
+      );
+    }
+
+    this.audit('installation_server_selected', {
+      sessionId: input.sessionId,
+      installationId: input.installationId,
+      userId: input.userId,
+      serverId: input.serverId,
+    });
+  }
+
+  async revokeSession(sessionId: string) {
+    const revoked = await this.repository.revokeSession(sessionId, new Date());
+    if (revoked) {
+      this.audit('session_revoked', { sessionId });
+    }
+
+    return { revoked };
   }
 
   toNotFound() {
@@ -443,6 +569,22 @@ export class LauncherSecurityUseCases implements OnModuleInit {
         claimId: claim.id,
         installationId,
       });
+
+      if (claim.targetUserId && claim.serverId) {
+        await this.repository.upsertInstallationBinding({
+          installationId,
+          userId: claim.targetUserId,
+          serverId: claim.serverId,
+          issuedByUserId: claim.issuedByUserId,
+        });
+
+        this.audit('installation_bound', {
+          claimId: claim.id,
+          installationId,
+          userId: claim.targetUserId,
+          serverId: claim.serverId,
+        });
+      }
       return;
     }
 
@@ -509,7 +651,7 @@ export class LauncherSecurityUseCases implements OnModuleInit {
       throw new UnauthorizedException('Launcher signature must be 64 bytes');
     }
 
-    const message = this.stableStringify({
+    const message = JSON.stringify({
       signatureInput: AUTH_INPUT,
       payload: {
         challengeId: challenge.id,
@@ -533,34 +675,6 @@ export class LauncherSecurityUseCases implements OnModuleInit {
       challenge,
       publicKeyBase64: Buffer.from(publicKeyBytes).toString('base64'),
     };
-  }
-
-  private normalize(value: unknown): unknown {
-    if (Array.isArray(value)) {
-      return value.map((entry) => this.normalize(entry));
-    }
-
-    if (value && typeof value === 'object') {
-      const source = value as Record<string, unknown>;
-      const target: Record<string, unknown> = {};
-
-      Object.keys(source)
-        .sort()
-        .forEach((key) => {
-          const next = source[key];
-          if (next !== undefined) {
-            target[key] = this.normalize(next);
-          }
-        });
-
-      return target;
-    }
-
-    return value;
-  }
-
-  private stableStringify(value: unknown): string {
-    return JSON.stringify(this.normalize(value));
   }
 
   private base64ToBytes(value: string, label: string): Uint8Array {

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminAuthPayload } from "./types";
+import { getServerSlugForPath } from "@/admin/shared/domain/admin-view";
 
 export type RequestMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
@@ -18,7 +19,6 @@ const CSRF_HEADER = "x-csrf-token";
 export const ADMIN_SESSION_STORAGE_KEY = "mss.admin.session.v1";
 
 const responseCache = new Map<string, { expiresAt: number; data: unknown }>();
-let refreshInFlight: Promise<void> | null = null;
 let runtimeApiOrigin: string | null = null;
 
 type AdminSessionSnapshot = Omit<AdminAuthPayload, "success">;
@@ -88,18 +88,35 @@ export function buildAdminApiUrl(path: string): string {
   return new URL(path, `${getAdminApiOrigin()}/`).toString();
 }
 
+function scopeAdminApiPath(path: string): string {
+  if (
+    !path.startsWith("/v1/admin") ||
+    path.startsWith("/v1/s/") ||
+    typeof window === "undefined"
+  ) {
+    return path;
+  }
+
+  const serverSlug = getServerSlugForPath(window.location.pathname);
+  if (!serverSlug) {
+    return path;
+  }
+
+  return `/v1/s/${encodeURIComponent(serverSlug)}${path.slice(3)}`;
+}
+
 function resolveRequestTarget(input: RequestInfo | URL): RequestInfo | URL {
   if (typeof input === "string") {
     if (/^https?:\/\//i.test(input)) {
       return input;
     }
-    return buildAdminApiUrl(input);
+    return buildAdminApiUrl(scopeAdminApiPath(input));
   }
 
   if (input instanceof URL) {
     return /^https?:\/\//i.test(input.toString())
       ? input
-      : new URL(buildAdminApiUrl(input.toString()));
+      : new URL(buildAdminApiUrl(scopeAdminApiPath(input.toString())));
   }
 
   return input;
@@ -189,52 +206,16 @@ function redirectToLogin(): void {
     return;
   }
 
-  window.location.href = "/login";
-}
-
-async function refreshAdminSession(): Promise<void> {
-  if (refreshInFlight) {
-    return refreshInFlight;
-  }
-
-  refreshInFlight = (async () => {
-    const session = readAdminSession();
-    if (!session?.refreshToken) {
-      clearAdminSession();
-      throw new Error("Session expired");
-    }
-
-    const response = await fetch(buildAdminApiUrl("/v1/admin/auth/refresh"), {
-      method: "POST",
-      headers: {
-        "x-admin-refresh-token": session.refreshToken,
-      },
-      credentials: "include",
-    });
-
-    if (!response.ok) {
-      clearAdminSession();
-      throw new Error(await readError(response, "Session expired"));
-    }
-
-    writeAdminSession((await response.json()) as AdminAuthPayload);
-  })().finally(() => {
-    refreshInFlight = null;
-  });
-
-  return refreshInFlight;
+  const nextPath = `${window.location.pathname}${window.location.search}`;
+  window.location.href = `/login?next=${encodeURIComponent(nextPath)}`;
 }
 
 export async function authFetch(
   input: RequestInfo | URL,
   init: RequestInit = {},
-  retried = false,
 ): Promise<Response> {
   const headers = new Headers(init.headers ?? {});
-  const session = readAdminSession();
-  if (session?.accessToken) {
-    headers.set("authorization", `Bearer ${session.accessToken}`);
-  } else if (
+  if (
     (init.method ?? "GET").toUpperCase() !== "GET" &&
     (init.method ?? "GET").toUpperCase() !== "HEAD" &&
     (init.method ?? "GET").toUpperCase() !== "OPTIONS"
@@ -251,19 +232,12 @@ export async function authFetch(
     credentials: "include",
   });
 
-  if (response.status !== 401 || retried) {
-    return response;
-  }
-
-  try {
-    await refreshAdminSession();
-  } catch {
+  if (response.status === 401) {
     clearAdminSession();
     redirectToLogin();
-    throw new Error("Session expired");
   }
 
-  return authFetch(input, init, true);
+  return response;
 }
 
 export async function requestJson<T>(
@@ -271,7 +245,8 @@ export async function requestJson<T>(
   method: RequestMethod,
   body?: unknown,
 ): Promise<T> {
-  const dedupeKey = buildDedupeKey(url, method, body);
+  const scopedUrl = scopeAdminApiPath(url);
+  const dedupeKey = buildDedupeKey(scopedUrl, method, body);
   if (dedupeKey) {
     const now = Date.now();
     const cached = responseCache.get(dedupeKey);
@@ -280,7 +255,7 @@ export async function requestJson<T>(
     }
   }
 
-  const response = await authFetch(url, {
+  const response = await authFetch(scopedUrl, {
     method,
     headers: body ? { "content-type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -309,17 +284,21 @@ function buildDedupeKey(
   if (method === "GET") {
     return `GET ${url}`;
   }
-  if (method === "POST" && url === "/v1/admin/fancymenu/preview/build") {
+  if (method === "POST" && isPreviewBuildUrl(url)) {
     return `POST ${url} ${JSON.stringify(body ?? {})}`;
   }
   return null;
 }
 
 function dedupeTtlMs(url: string, method: RequestMethod): number {
-  if (method === "POST" && url === "/v1/admin/fancymenu/preview/build") {
+  if (method === "POST" && isPreviewBuildUrl(url)) {
     return PREVIEW_POST_CACHE_TTL_MS;
   }
   return GET_CACHE_TTL_MS;
+}
+
+function isPreviewBuildUrl(url: string): boolean {
+  return url.endsWith("/admin/fancymenu/preview/build");
 }
 
 export async function uploadForm<T>(url: string, form: FormData): Promise<T> {
@@ -339,7 +318,8 @@ export function buildEventSourceUrl(
   path: string,
   searchParams?: Record<string, string>,
 ): string {
-  const url = new URL(buildAdminApiUrl(path));
+  const scopedPath = scopeAdminApiPath(path);
+  const url = new URL(buildAdminApiUrl(scopedPath));
 
   if (searchParams) {
     for (const [key, value] of Object.entries(searchParams)) {

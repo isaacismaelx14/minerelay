@@ -1,8 +1,8 @@
 import { BadGatewayException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { ProfileLock, ProfileLockSchema } from '@minerelay/shared';
 import { PrismaService } from '../../db/prisma.service';
 import { AdminHttpClientService } from '../common/admin-http-client.service';
+import { AdminServerScopeService } from '../common/admin-server-scope.service';
 import {
   AdminErrorCode,
   createAdminHttpException,
@@ -24,14 +24,14 @@ import {
 export class ExarotonModsSyncService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
     private readonly http: AdminHttpClientService,
+    private readonly serverScope: AdminServerScopeService,
     private readonly exarotonClient: ExarotonApiClient,
     private readonly credentials: ExarotonCredentialService,
   ) {}
 
   async syncModsNow(): Promise<ExarotonModsSyncResult> {
-    const serverId = this.getServerId();
+    const serverId = await this.serverScope.resolveServerId();
     const latest = await this.prisma.profileVersion.findFirst({
       where: { serverId },
       orderBy: { version: 'desc' },
@@ -333,9 +333,5 @@ export class ExarotonModsSyncService {
     } catch {
       throw new BadGatewayException(`Invalid mod URL for server sync: ${url}`);
     }
-  }
-
-  private getServerId() {
-    return this.config.get<string>('SERVER_ID') ?? 'mvl';
   }
 }

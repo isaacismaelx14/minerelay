@@ -1,4 +1,5 @@
-import { Button, Card, Details } from "@minerelay/ui";
+import { Alert, Button, Card, Details } from "@minerelay/ui";
+import { useState } from "react";
 import type { DesktopWorkspaceCore, DesktopWorkspacePageStyles } from "./types";
 
 export function SourcePathsPage({
@@ -28,9 +29,13 @@ export function SourcePathsPage({
   } = styles;
 
   const {
-    profileSourceDraft,
-    setProfileSourceDraft,
-    saveProfileSource,
+    launcherAccountSession,
+    launcherAccountServers,
+    waitingForLauncherPairLink,
+    openLauncherBrowserLogin,
+    applyLauncherPairLink,
+    selectLauncherServer,
+    logoutLauncherAccount,
     isActionBusy,
     isApiSourceMode,
     launcherServerControls,
@@ -45,6 +50,7 @@ export function SourcePathsPage({
     pickMinecraftRootFromSettings,
     refreshVersionReadiness,
   } = core;
+  const [pairLinkInput, setPairLinkInput] = useState("");
 
   const serverControlReady = Boolean(
     launcherServerControls?.enabled &&
@@ -52,121 +58,163 @@ export function SourcePathsPage({
     launcherServerControls.permissions.canViewStatus,
   );
 
+  const authDisplayName =
+    launcherAccountSession?.user.displayUsername ??
+    launcherAccountSession?.user.username ??
+    launcherAccountSession?.user.email ??
+    "--";
+  const selectedServerSlug = launcherAccountSession?.selectedServer.slug ?? "";
+  const hasPlayableServers = launcherAccountServers.length > 0;
+
   return (
     <div className={blockClass}>
       <div className={paneHeadClass}>
         <h2 className="text-[1.4rem] font-semibold tracking-[0.01em] text-white">
-          Source & Paths
+          Account & Paths
         </h2>
         <p className={subtitleClass}>
-          Configure profile source, launcher executable, and live Minecraft
-          root.
+          Browser-authenticated launcher session, selected playable server,
+          launcher executable, and live Minecraft root.
         </p>
       </div>
 
       <div className={paneGridClass}>
         <Card className={panelCardClass}>
-          <h3 className={h3Class}>Profile Source</h3>
+          <h3 className={h3Class}>Account Session</h3>
           <div className={dataListClass}>
+            {isApiSourceMode ? (
+              <Alert tone="hint" className="text-[0.82rem]">
+                <strong>Authenticated.</strong> Signed in as {authDisplayName}.
+              </Alert>
+            ) : (
+              <Alert tone="error" className="text-[0.82rem]">
+                <strong>Login required.</strong> Use browser login to continue.
+              </Alert>
+            )}
+
+            {waitingForLauncherPairLink ? (
+              <div style={{ display: "grid", gap: "8px" }}>
+                <Alert tone="info" className="text-[0.82rem]">
+                  Waiting for <code>minerelay://pair</code> deep-link handoff.
+                </Alert>
+                <p
+                  className={subtitleClass}
+                  style={{ margin: 0, fontSize: "0.8rem" }}
+                >
+                  If protocol handoff is blocked, paste the full{" "}
+                  <code>minerelay://pair</code> link below.
+                </p>
+                <input
+                  className={inputBaseClass}
+                  type="text"
+                  value={pairLinkInput}
+                  placeholder="minerelay://pair?token=..."
+                  onChange={(event) => setPairLinkInput(event.target.value)}
+                />
+                <Button
+                  className={ghostButtonClass}
+                  onClick={() => void applyLauncherPairLink(pairLinkInput)}
+                  disabled={isActionBusy("launcher:applyPairLink")}
+                >
+                  {isActionBusy("launcher:applyPairLink")
+                    ? "Applying..."
+                    : "Apply Pair Link Manually"}
+                </Button>
+              </div>
+            ) : null}
+
             <div className={dataItemClass}>
-              <span className={dataLabelClass}>API Endpoint</span>
-              <input
-                className={inputBaseClass}
-                type="text"
-                value={profileSourceDraft.apiBaseUrl}
-                placeholder="https://api.example.com"
-                onChange={(event) =>
-                  setProfileSourceDraft((current) => ({
-                    ...current,
-                    apiBaseUrl: event.target.value,
-                  }))
-                }
-              />
+              <span className={dataLabelClass}>Selected Server</span>
+              <div className={dataValueClass}>
+                {launcherAccountSession
+                  ? `${launcherAccountSession.selectedServer.name} (${launcherAccountSession.selectedServer.address})`
+                  : "--"}
+              </div>
             </div>
 
-            <Details
-              className={detailsClass}
-              summary="Advanced: Direct Lock URL"
-              open={!!profileSourceDraft.profileLockUrl || undefined}
-            >
-              <p
-                className={subtitleClass}
-                style={{ margin: 0, fontSize: "0.75rem" }}
-              >
-                Optional. Override the API and fetch the modpack directly from a
-                URL. Useful for static hosting or testing unreleased versions.
-              </p>
-              <input
-                className={inputBaseClass}
-                type="text"
-                value={profileSourceDraft.profileLockUrl}
-                placeholder="https://example.com/lock.json"
-                onChange={(event) =>
-                  setProfileSourceDraft((current) => ({
-                    ...current,
-                    profileLockUrl: event.target.value,
-                  }))
-                }
-              />
-            </Details>
+            {isApiSourceMode && hasPlayableServers ? (
+              <div className={dataItemClass}>
+                <span className={dataLabelClass}>Switch Server</span>
+                <select
+                  className={selectClass}
+                  value={selectedServerSlug}
+                  style={{
+                    backgroundImage:
+                      'url("data:image/svg+xml;utf8,<svg fill=\\"none\\" stroke=\\"%239ca3af\\" viewBox=\\"0 0 24 24\\" xmlns=\\"http://www.w3.org/2000/svg\\"><path stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" stroke-width=\\"2\\" d=\\"M19 9l-7 7-7-7\\"></path></svg>")',
+                    backgroundRepeat: "no-repeat",
+                    backgroundPosition: "right 14px center",
+                    backgroundSize: "16px",
+                  }}
+                  onChange={(event) =>
+                    void selectLauncherServer(event.target.value)
+                  }
+                  disabled={isActionBusy("launcher:selectServer")}
+                >
+                  {launcherAccountServers.map((server) => (
+                    <option key={server.id} value={server.slug}>
+                      {server.name} ({server.address})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
-            <Button
-              className={primaryButtonClass}
-              onClick={() => void saveProfileSource()}
-              disabled={isActionBusy("source:save")}
-            >
-              {isActionBusy("source:save") ? "Saving..." : "Save Source"}
-            </Button>
+            {isApiSourceMode && !hasPlayableServers ? (
+              <Alert tone="error" className="text-[0.82rem]">
+                No playable servers available for this account yet.
+              </Alert>
+            ) : null}
+
+            <div className={actionsRowClass}>
+              <Button
+                className={primaryButtonClass}
+                onClick={() => void openLauncherBrowserLogin()}
+                disabled={isActionBusy("launcher:browserLogin")}
+              >
+                {isActionBusy("launcher:browserLogin")
+                  ? "Opening..."
+                  : isApiSourceMode
+                    ? "Open Browser Connect Again"
+                    : "Sign In in Browser"}
+              </Button>
+              {isApiSourceMode ? (
+                <Button
+                  className={ghostButtonClass}
+                  onClick={() => void logoutLauncherAccount()}
+                  disabled={isActionBusy("launcher:logout")}
+                >
+                  {isActionBusy("launcher:logout")
+                    ? "Logging out..."
+                    : "Logout"}
+                </Button>
+              ) : null}
+            </div>
           </div>
         </Card>
 
         {isApiSourceMode ? (
           <Card className={panelCardClass}>
-            <h3 className={h3Class}>Server Control Pairing</h3>
+            <h3 className={h3Class}>Server Control Access</h3>
             {serverControlReady ? (
-              <div className={dataListClass}>
-                <div className={dataItemClass}>
-                  <span className={dataLabelClass}>Pairing Status</span>
-                  <div className={dataValueClass}>Ready</div>
-                </div>
-                <p className={subtitleClass}>
-                  This installation is already paired for server control.
-                </p>
-              </div>
+              <Alert tone="hint" className="text-[0.82rem]">
+                Real-time server controls are enabled for this server.
+              </Alert>
             ) : (
-              <>
-                <p className={subtitleClass}>
-                  Pairing is pending. Ask the admin for a one-time pairing code
-                  and save it here.
-                </p>
-                <div className={dataListClass}>
-                  <div className={dataItemClass}>
-                    <span className={dataLabelClass}>Pairing Code</span>
-                    <input
-                      className={inputBaseClass}
-                      type="text"
-                      value={profileSourceDraft.pairingCode}
-                      placeholder="ABCD2345"
-                      onChange={(event) =>
-                        setProfileSourceDraft((current) => ({
-                          ...current,
-                          pairingCode: event.target.value.toUpperCase(),
-                        }))
-                      }
-                    />
-                  </div>
-                  <Button
-                    className={ghostButtonClass}
-                    onClick={() => void saveProfileSource()}
-                    disabled={isActionBusy("source:save")}
-                  >
-                    {isActionBusy("source:save")
-                      ? "Saving..."
-                      : "Save Pairing Code"}
-                  </Button>
-                </div>
-              </>
+              <Alert tone="info" className="text-[0.82rem]">
+                Server controls are unavailable for this server/role.
+              </Alert>
             )}
+            <div className={dataListClass}>
+              <div className={dataItemClass}>
+                <span className={dataLabelClass}>Current Status</span>
+                <div className={dataValueClass}>
+                  {serverControlReady
+                    ? "Ready"
+                    : (launcherServerControls?.reason ??
+                      "No status control permission")}
+                </div>
+              </div>
+            </div>
           </Card>
         ) : null}
 
@@ -180,7 +228,7 @@ export function SourcePathsPage({
                 value={settings?.selectedLauncherId ?? ""}
                 style={{
                   backgroundImage:
-                    'url("data:image/svg+xml;utf8,<svg fill=\"none\" stroke=\"%239ca3af\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M19 9l-7 7-7-7\"></path></svg>")',
+                    'url("data:image/svg+xml;utf8,<svg fill=\\"none\\" stroke=\\"%239ca3af\\" viewBox=\\"0 0 24 24\\" xmlns=\\"http://www.w3.org/2000/svg\\"><path stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" stroke-width=\\"2\\" d=\\"M19 9l-7 7-7-7\\"></path></svg>")',
                   backgroundRepeat: "no-repeat",
                   backgroundPosition: "right 14px center",
                   backgroundSize: "16px",

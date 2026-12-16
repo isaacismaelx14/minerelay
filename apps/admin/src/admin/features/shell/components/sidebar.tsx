@@ -3,7 +3,16 @@
 import { memo } from "react";
 
 import { MineRelayLogo } from "@/admin/shared/ui/minerelay-logo";
+import {
+  Button,
+  Modal,
+  ModalHeader,
+  Select,
+  TextInput,
+  ui,
+} from "@minerelay/ui";
 import { useAdminStore } from "@/admin/shared/store/admin-store";
+import { useServerSwitcherModel } from "../hooks/use-server-switcher-model";
 
 const NAV_ITEMS = [
   { view: "overview", label: "Overview", icon: "dashboard" },
@@ -11,6 +20,8 @@ const NAV_ITEMS = [
   { view: "assets", label: "Assets", icon: "deployed_code" },
   { view: "fancy", label: "Fancy Menu", icon: "auto_awesome" },
   { view: "servers", label: "Servers", icon: "dns" },
+  { view: "invites", label: "Invites", icon: "person_add" },
+  { view: "system", label: "System", icon: "admin_panel_settings" },
   { view: "launcher", label: "Launcher", icon: "rocket_launch" },
 ] as const;
 
@@ -31,6 +42,7 @@ export const Sidebar = memo(function Sidebar() {
     hasPendingPublish,
     isBusy,
   } = useAdminStore();
+  const serverSwitcher = useServerSwitcherModel({ view });
 
   const counts: Record<string, number> = {
     mods: selectedMods.length,
@@ -39,7 +51,7 @@ export const Sidebar = memo(function Sidebar() {
   };
 
   return (
-    <aside className="border border-[var(--color-line)] rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] backdrop-blur-[var(--blur-glass)] p-5 grid grid-rows-[auto_1fr_auto] gap-6 animate-[fadeIn_0.3s_cubic-bezier(0.34,1.56,0.64,1)]">
+    <aside className="border border-[var(--color-line)] rounded-[var(--radius-xl)] bg-[var(--color-bg-surface)] backdrop-blur-[var(--blur-glass)] p-5 grid grid-rows-[auto_auto_1fr_auto] gap-6 animate-[fadeIn_0.3s_cubic-bezier(0.34,1.56,0.64,1)] overflow-hidden min-h-0 h-full">
       {/* ── Brand ── */}
       <div className="flex items-center gap-3 pb-4 border-b border-[var(--color-line)]">
         <div className="relative shrink-0">
@@ -56,8 +68,55 @@ export const Sidebar = memo(function Sidebar() {
         </div>
       </div>
 
+      {/* ── Server Switcher ── */}
+      <div className="grid gap-2 pb-4 border-b border-[var(--color-line)]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[16px] text-[var(--color-text-muted)]">
+              dns
+            </span>
+            <span className={ui.dataLabel}>Active Server</span>
+          </div>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => serverSwitcher.setIsCreateOpen(true)}
+          >
+            New
+          </Button>
+        </div>
+        <Select
+          name="activeServer"
+          value={serverSwitcher.activeServerSlug ?? ""}
+          disabled={
+            serverSwitcher.isBusy.loading ||
+            serverSwitcher.isBusy.switching ||
+            !serverSwitcher.hasAdminServers
+          }
+          options={
+            !serverSwitcher.hasAdminServers
+              ? [{ value: "", label: "No admin servers available" }]
+              : serverSwitcher.servers.map((server) => ({
+                  value: server.slug || "",
+                  label: `${server.name} (${server.role ?? "read-only"})`,
+                }))
+          }
+          onChange={(event) => {
+            void serverSwitcher.switchServer(event.target.value);
+          }}
+        />
+        {serverSwitcher.error ? (
+          <span className="text-[0.72rem] text-red-300 leading-snug">
+            {serverSwitcher.error}
+          </span>
+        ) : null}
+      </div>
+
       {/* ── Navigation ── */}
-      <nav className="grid content-start gap-1" aria-label="Sections">
+      <nav
+        className="grid content-start gap-1 overflow-y-auto pr-1 min-h-0 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--color-line-strong)] [&::-webkit-scrollbar-thumb]:rounded-full"
+        aria-label="Sections"
+      >
         {NAV_ITEMS.map((item) => {
           const active = view === item.view;
           return (
@@ -177,6 +236,78 @@ export const Sidebar = memo(function Sidebar() {
           </>
         )}
       </div>
+
+      {/* ── Create Server Modal ── */}
+      {serverSwitcher.isCreateOpen ? (
+        <Modal onClose={() => serverSwitcher.setIsCreateOpen(false)}>
+          <ModalHeader
+            title="Create Server"
+            subtitle="New tenant server"
+            onClose={() => serverSwitcher.setIsCreateOpen(false)}
+          />
+          <div className="p-5 grid gap-4">
+            <TextInput
+              name="createServerName"
+              label="Server Name"
+              placeholder="My SMP"
+              value={serverSwitcher.createForm.name}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                serverSwitcher.setCreateForm((current) => ({
+                  ...current,
+                  name: value,
+                }));
+              }}
+            />
+            <TextInput
+              name="createServerAddress"
+              label="Server Address"
+              placeholder="play.example.com:25565"
+              value={serverSwitcher.createForm.address}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                serverSwitcher.setCreateForm((current) => ({
+                  ...current,
+                  address: value,
+                }));
+              }}
+            />
+            <TextInput
+              name="createServerSlug"
+              label="Slug (optional)"
+              placeholder="my-smp"
+              value={serverSwitcher.createForm.slug}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                serverSwitcher.setCreateForm((current) => ({
+                  ...current,
+                  slug: value,
+                }));
+              }}
+            />
+            <span className="text-[0.72rem] text-[var(--color-text-muted)]">
+              Default account server limit is 5 managed servers.
+            </span>
+          </div>
+          <div className="p-4 border-t border-[var(--color-line)] flex items-center justify-end gap-3 bg-black/10">
+            <Button
+              variant="flat"
+              size="md"
+              onClick={() => serverSwitcher.setIsCreateOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              disabled={serverSwitcher.isBusy.creating}
+              onClick={() => void serverSwitcher.createServer()}
+            >
+              {serverSwitcher.isBusy.creating ? "Creating..." : "Create Server"}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </aside>
   );
 });

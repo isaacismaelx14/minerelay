@@ -5,5 +5,6 @@ import { LockfileService } from './lockfile.service';
 @Module({
   controllers: [LockfileController],
   providers: [LockfileService],
+  exports: [LockfileService],
 })
 export class LockfileModule {}

@@ -155,6 +155,8 @@ pnpm --filter @minerelay/api prisma:seed
 
 `prisma:seed` is safe to rerun. It bootstraps a fresh database and skips writes when bootstrap data already exists. Set `SEED_OVERWRITE_EXISTING=true` only when you intentionally want to reseed and overwrite existing bootstrap records.
 
+The seeded `BOOTSTRAP_SYSTEM_OWNER_EMAILS` account (login: that email + `ADMIN_INITIAL_PASSWORD`) is granted the `system_owner` role only. It starts with **zero organization memberships** — it can view every server read-only but owns none. Create or join a server to get write access.
+
 6. Run API:
 
 ```bash

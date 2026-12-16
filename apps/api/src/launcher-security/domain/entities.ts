@@ -7,6 +7,9 @@ export type PairingClaimRecord = {
   revokedAt: Date | null;
   issuedAt: Date;
   issuedBy: string | null;
+  issuedByUserId: string | null;
+  targetUserId: string | null;
+  serverId: string | null;
   consumedByInstallationId: string | null;
   consumedByDeviceHash: string | null;
 };
@@ -40,6 +43,8 @@ export type SessionRecord = {
   installationId: string;
   publicKeyBase64: string;
   userAgentHash: string;
+  userId: string | null;
+  serverId: string | null;
   expiresAt: Date;
   revokedAt: Date | null;
 };

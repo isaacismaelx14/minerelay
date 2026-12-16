@@ -13,6 +13,9 @@ export class PrismaLauncherSecurityRepository implements LauncherSecurityReposit
     codeHash: string;
     expiresAt: Date;
     issuedBy: string | null;
+    issuedByUserId?: string | null;
+    targetUserId?: string | null;
+    serverId?: string | null;
   }) {
     return this.prisma.launcherPairingClaim.create({
       data: {
@@ -21,6 +24,9 @@ export class PrismaLauncherSecurityRepository implements LauncherSecurityReposit
         codeHash: input.codeHash,
         expiresAt: input.expiresAt,
         issuedBy: input.issuedBy,
+        issuedByUserId: input.issuedByUserId ?? null,
+        targetUserId: input.targetUserId ?? null,
+        serverId: input.serverId ?? null,
       },
     });
   }
@@ -180,6 +186,8 @@ export class PrismaLauncherSecurityRepository implements LauncherSecurityReposit
     installationId: string;
     publicKeyBase64: string;
     userAgentHash: string;
+    userId?: string | null;
+    serverId?: string | null;
     expiresAt: Date;
   }) {
     await this.prisma.launcherSession.create({
@@ -190,6 +198,8 @@ export class PrismaLauncherSecurityRepository implements LauncherSecurityReposit
         installationId: input.installationId,
         publicKeyBase64: input.publicKeyBase64,
         userAgentHash: input.userAgentHash,
+        userId: input.userId ?? null,
+        serverId: input.serverId ?? null,
         expiresAt: input.expiresAt,
       },
     });
@@ -201,6 +211,80 @@ export class PrismaLauncherSecurityRepository implements LauncherSecurityReposit
     });
   }
 
+  findInstallationBindingByInstallationId(installationId: string) {
+    return this.prisma.launcherInstallationBinding.findUnique({
+      where: { installationId },
+      select: {
+        installationId: true,
+        userId: true,
+        serverId: true,
+        issuedByUserId: true,
+      },
+    });
+  }
+
+  async hasPlayerAccess(userId: string, serverId: string): Promise<boolean> {
+    const match = await this.prisma.server.findFirst({
+      where: {
+        id: serverId,
+        isArchived: false,
+        OR: [
+          { ownerUserId: userId },
+          {
+            players: {
+              some: { userId },
+            },
+          },
+        ],
+      },
+      select: { id: true },
+    });
+
+    return Boolean(match);
+  }
+
+  async upsertInstallationBinding(input: {
+    installationId: string;
+    userId: string;
+    serverId: string;
+    issuedByUserId?: string | null;
+  }) {
+    await this.prisma.launcherInstallationBinding.upsert({
+      where: {
+        installationId: input.installationId,
+      },
+      create: {
+        installationId: input.installationId,
+        userId: input.userId,
+        serverId: input.serverId,
+        issuedByUserId: input.issuedByUserId ?? null,
+      },
+      update: {
+        userId: input.userId,
+        serverId: input.serverId,
+        issuedByUserId: input.issuedByUserId ?? null,
+      },
+    });
+  }
+
+  async updateInstallationBindingServer(input: {
+    installationId: string;
+    userId: string;
+    serverId: string;
+  }) {
+    const result = await this.prisma.launcherInstallationBinding.updateMany({
+      where: {
+        installationId: input.installationId,
+        userId: input.userId,
+      },
+      data: {
+        serverId: input.serverId,
+      },
+    });
+
+    return result.count > 0;
+  }
+
   async extendSession(sessionId: string, expiresAt: Date) {
     await this.prisma.launcherSession.update({
       where: { id: sessionId },
@@ -208,6 +292,42 @@ export class PrismaLauncherSecurityRepository implements LauncherSecurityReposit
         expiresAt,
       },
     });
+  }
+
+  async updateSessionServer(input: {
+    sessionId: string;
+    installationId: string;
+    userId: string;
+    serverId: string;
+  }) {
+    const result = await this.prisma.launcherSession.updateMany({
+      where: {
+        id: input.sessionId,
+        installationId: input.installationId,
+        userId: input.userId,
+        revokedAt: null,
+      },
+      data: {
+        serverId: input.serverId,
+      },
+    });
+
+    return result.count > 0;
+  }
+
+  async revokeSession(sessionId: string, now: Date) {
+    const result = await this.prisma.launcherSession.updateMany({
+      where: {
+        id: sessionId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: now,
+        expiresAt: now,
+      },
+    });
+
+    return result.count > 0;
   }
 
   async createNonce(input: {

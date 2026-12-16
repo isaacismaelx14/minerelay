@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../db/prisma.service';
 import { SigningService } from '../security/signing.service';
@@ -18,22 +22,49 @@ export class ProfileService {
 
   async getDefaultProfile(
     requestOrigin?: string,
+    userId?: string,
   ): Promise<ProfileMetadataResponse> {
     const serverId = this.config.get<string>('SERVER_ID') ?? 'mvl';
-    return this.getProfile(serverId, requestOrigin);
+    return this.getProfile(serverId, requestOrigin, userId);
   }
 
   async getProfile(
     serverId: string,
     requestOrigin?: string,
+    userId?: string,
   ): Promise<ProfileMetadataResponse> {
     const [server, latest] = await Promise.all([
       this.prisma.server.findUnique({
         where: { id: serverId },
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          allowedMinecraftVersions: true,
+          fancyMenuEnabled: true,
+          fancyMenuSettings: true,
+          isPublic: true,
+          isArchived: true,
+          ownerUserId: true,
+        },
       }),
       this.prisma.profileVersion.findFirst({
         where: { serverId },
         orderBy: { version: 'desc' },
+        select: {
+          id: true,
+          profileId: true,
+          version: true,
+          minecraftVersion: true,
+          loader: true,
+          loaderVersion: true,
+          lockUrl: true,
+          defaultServerName: true,
+          defaultServerAddress: true,
+          fancyMenuEnabled: true,
+          fancyMenuSettings: true,
+          createdAt: true,
+        },
       }),
     ]);
 
@@ -43,14 +74,16 @@ export class ProfileService {
       );
     }
 
+    await this.ensureServerSyncAccess(server, userId);
+
     const allowedMinecraftVersions = Array.from(
       new Set([...server.allowedMinecraftVersions, latest.minecraftVersion]),
     );
-    const lockFancyMenu = this.extractFancyMenu(latest.lockJson);
-    const serverFancyMenu = this.extractFancyMenu(server.fancyMenuSettings);
-    const profileFancyMenu = this.extractFancyMenu(latest.fancyMenuSettings);
     const fancyMenu =
-      profileFancyMenu ?? serverFancyMenu ?? lockFancyMenu ?? undefined;
+      this.extractFancyMenu(latest.fancyMenuSettings) ??
+      this.extractFancyMenu(server.fancyMenuSettings) ??
+      (await this.loadLockFancyMenu(latest.id)) ??
+      undefined;
     const fancyMenuEnabled =
       latest.fancyMenuEnabled ||
       server.fancyMenuEnabled ||
@@ -88,6 +121,70 @@ export class ProfileService {
       signatureInput: signature?.signatureInput,
       signedAt: signature?.signedAt,
     });
+  }
+
+  // Lock JSON can be large, so it is only read when it is the FancyMenu fallback.
+  private async loadLockFancyMenu(profileVersionId: number) {
+    const row = await this.prisma.profileVersion.findUnique({
+      where: { id: profileVersionId },
+      select: { lockJson: true },
+    });
+    return this.extractFancyMenu(row?.lockJson);
+  }
+
+  private async ensureServerSyncAccess(
+    access: {
+      id: string;
+      isPublic: boolean;
+      isArchived: boolean;
+      ownerUserId: string | null;
+    },
+    userId?: string,
+  ): Promise<void> {
+    if (access.isArchived) {
+      throw new NotFoundException(`Server '${access.id}' is not available.`);
+    }
+
+    if (access.isPublic) {
+      return;
+    }
+
+    if (!userId) {
+      throw new ForbiddenException(
+        'Private server profile access requires authentication and membership.',
+      );
+    }
+
+    if (access.ownerUserId === userId) {
+      return;
+    }
+
+    const membership = await this.prisma.server.findFirst({
+      where: {
+        id: access.id,
+        OR: [
+          {
+            organization: {
+              members: {
+                some: { userId },
+              },
+            },
+          },
+          {
+            players: {
+              some: { userId },
+            },
+          },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException(
+        'You do not have access to this private server profile.',
+      );
+    }
   }
 
   private extractFancyMenu(value: unknown) {

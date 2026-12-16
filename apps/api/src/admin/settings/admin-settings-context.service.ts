@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { SaveDraftDto, UpdateSettingsDto } from '../admin.dto';
+import { AdminServerScopeService } from '../common/admin-server-scope.service';
 import { AdminAppSettingsStoreService } from './admin-app-settings-store.service';
 import { AdminBootstrapAssemblerService } from './admin-bootstrap-assembler.service';
 import { AdminDraftService } from './admin-draft.service';
@@ -8,29 +8,28 @@ import { AdminDraftService } from './admin-draft.service';
 @Injectable()
 export class AdminSettingsContextService {
   constructor(
-    private readonly config: ConfigService,
+    private readonly serverScope: AdminServerScopeService,
     private readonly appSettingsStore: AdminAppSettingsStoreService,
     private readonly bootstrap: AdminBootstrapAssemblerService,
     private readonly draft: AdminDraftService,
   ) {}
 
-  getBootstrap(includeLoaders = false) {
-    return this.bootstrap.getBootstrap(this.getServerId(), includeLoaders);
+  async getBootstrap(includeLoaders = false) {
+    const serverId = await this.serverScope.resolveServerId();
+    return this.bootstrap.getBootstrap(serverId, includeLoaders);
   }
 
-  updateSettings(input: UpdateSettingsDto) {
-    return this.appSettingsStore.updateSettings(input, this.getServerId());
+  async updateSettings(input: UpdateSettingsDto) {
+    const serverId = await this.serverScope.resolveServerId();
+    return this.appSettingsStore.updateSettings(input, serverId);
   }
 
-  saveDraft(input: SaveDraftDto) {
-    return this.draft.saveDraft(input, this.getServerId());
+  async saveDraft(input: SaveDraftDto) {
+    const serverId = await this.serverScope.resolveServerId();
+    return this.draft.saveDraft(input, serverId);
   }
 
   discardDraft() {
     return this.draft.discardDraft();
-  }
-
-  private getServerId() {
-    return this.config.get<string>('SERVER_ID') ?? 'mvl';
   }
 }
