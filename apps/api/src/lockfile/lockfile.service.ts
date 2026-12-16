@@ -48,7 +48,41 @@ export class LockfileService {
 
     await this.ensureServerSyncAccess(profileVersion.serverId, userId);
 
-    const lock = ProfileLockSchema.parse(profileVersion.lockJson);
+    return this.signLock(profileVersion.lockJson);
+  }
+
+  /**
+   * For callers that already proved the user may sync this server (the
+   * launcher resolves a playable server for its session), so the access
+   * lookup is not repeated.
+   */
+  async getAuthorizedServerLock(
+    serverId: string,
+    version: number,
+  ): Promise<SignedLockfileResponse> {
+    return this.signLock(await this.findServerLockJson(serverId, version));
+  }
+
+  private async findServerLockJson(
+    serverId: string,
+    version: number,
+  ): Promise<unknown> {
+    const profileVersion = await this.prisma.profileVersion.findUnique({
+      where: { serverId_version: { serverId, version } },
+      select: { id: true, profileId: true, lockJson: true },
+    });
+
+    if (!profileVersion) {
+      throw new NotFoundException(
+        `No lockfile found for server '${serverId}' version '${version}'`,
+      );
+    }
+
+    return profileVersion.lockJson;
+  }
+
+  private signLock(lockJson: unknown): SignedLockfileResponse {
+    const lock = ProfileLockSchema.parse(lockJson);
     const signature = this.signing.signLockPayload(lock);
 
     return {
@@ -59,30 +93,6 @@ export class LockfileService {
       signatureInput: signature?.signatureInput,
       signedAt: signature?.signedAt,
     };
-  }
-
-  async getServerLock(
-    serverId: string,
-    version: number,
-    userId?: string,
-  ): Promise<SignedLockfileResponse> {
-    const profileVersion = await this.prisma.profileVersion.findFirst({
-      where: {
-        serverId,
-        version,
-      },
-      select: {
-        profileId: true,
-      },
-    });
-
-    if (!profileVersion) {
-      throw new NotFoundException(
-        `No lockfile found for server '${serverId}' version '${version}'`,
-      );
-    }
-
-    return this.getLock(profileVersion.profileId, version, userId);
   }
 
   private async ensureServerSyncAccess(

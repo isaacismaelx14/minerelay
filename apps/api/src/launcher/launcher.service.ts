@@ -155,9 +155,9 @@ export class LauncherService {
     session: LauncherSessionContext,
     requestOrigin?: string,
   ) {
-    const context = await this.resolveLauncherAccountContext(session);
+    const selectedServer = await this.resolveSelectedServer(session);
     return this.profileService.getProfile(
-      context.selectedServer.id,
+      selectedServer.id,
       requestOrigin,
       session.userId,
     );
@@ -167,11 +167,11 @@ export class LauncherService {
     session: LauncherSessionContext,
     version: number,
   ): Promise<SignedLockfileResponse> {
-    const context = await this.resolveLauncherAccountContext(session);
-    return this.lockfileService.getServerLock(
-      context.selectedServer.id,
+    const selectedServer = await this.resolveSelectedServer(session);
+    // The playable-server lookup already enforces owner/player access.
+    return this.lockfileService.getAuthorizedServerLock(
+      selectedServer.id,
       version,
-      session.userId,
     );
   }
 
@@ -319,5 +319,21 @@ export class LauncherService {
       identity,
       selectedServer,
     };
+  }
+
+  private async resolveSelectedServer(session: LauncherSessionContext) {
+    const selectedServer =
+      await this.tenancy.resolvePlayableServerForLauncherById(
+        session.userId,
+        session.serverId,
+      );
+
+    if (!selectedServer) {
+      throw new UnauthorizedException(
+        'Launcher session is no longer linked to an active playable server.',
+      );
+    }
+
+    return selectedServer;
   }
 }

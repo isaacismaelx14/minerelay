@@ -79,7 +79,7 @@ describe('LauncherService', () => {
   };
 
   const lockfileServiceMock = {
-    getServerLock: jest.fn(),
+    getAuthorizedServerLock: jest.fn(),
   };
 
   let service: LauncherService;
@@ -198,24 +198,46 @@ describe('LauncherService', () => {
     expect(result).toEqual({ profileId: 'alpha-profile', version: 4 });
   });
 
-  it('getActiveLock resolves selected server from launcher session', async () => {
-    tenancyMock.getLauncherAccountIdentity.mockResolvedValue(identity);
+  it('getActiveLock loads the lock once the playable server is resolved', async () => {
     tenancyMock.resolvePlayableServerForLauncherById.mockResolvedValue(
       selectedServer,
     );
-    lockfileServiceMock.getServerLock.mockResolvedValue({
+    lockfileServiceMock.getAuthorizedServerLock.mockResolvedValue({
       profileId: 'alpha-profile',
       version: 4,
     });
 
     const result = await service.getActiveLock(session, 4);
 
-    expect(lockfileServiceMock.getServerLock).toHaveBeenCalledWith(
+    expect(
+      tenancyMock.resolvePlayableServerForLauncherById,
+    ).toHaveBeenCalledWith('user-1', 'server-1');
+    expect(lockfileServiceMock.getAuthorizedServerLock).toHaveBeenCalledWith(
       'server-1',
       4,
-      'user-1',
     );
+    expect(tenancyMock.getLauncherAccountIdentity).not.toHaveBeenCalled();
     expect(result).toEqual({ profileId: 'alpha-profile', version: 4 });
+  });
+
+  it('getActiveLock fails closed when the selected server is not playable', async () => {
+    tenancyMock.resolvePlayableServerForLauncherById.mockResolvedValue(null);
+
+    await expect(service.getActiveLock(session, 4)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(lockfileServiceMock.getAuthorizedServerLock).not.toHaveBeenCalled();
+  });
+
+  it('getActiveProfile skips the identity lookup', async () => {
+    tenancyMock.resolvePlayableServerForLauncherById.mockResolvedValue(
+      selectedServer,
+    );
+    profileServiceMock.getProfile.mockResolvedValue({ version: 4 });
+
+    await service.getActiveProfile(session);
+
+    expect(tenancyMock.getLauncherAccountIdentity).not.toHaveBeenCalled();
   });
 
   it('logoutLauncherAccount revokes current launcher session token', async () => {
